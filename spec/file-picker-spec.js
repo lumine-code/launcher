@@ -81,6 +81,44 @@ describe("Launcher file picker", () => {
     expect(choose).toHaveBeenCalledTimes(1);
   });
 
+  it("chooses a new resource from the tab bar background of a populated inactive pane", async () => {
+    await lumine.packages.activatePackage("tabs");
+    try {
+      const workspace = lumine.workspace;
+      const editor = await workspace.open(file, { opener: "text-editor", pending: false });
+      const pane = workspace.paneForItem(editor);
+      const otherPane = pane.splitRight();
+      otherPane.activate();
+      const window = pane.getContainer().getWindow();
+      const choose = spyOn(window, "showOpenDialog").and.resolveTo({
+        canceled: false,
+        filePaths: [otherFile],
+      });
+      const show = spyOn(main, "show").and.callThrough();
+      const tabBar = pane.getElement().querySelector(".tab-bar");
+      const openCommands = (target) =>
+        lumine.contextMenu
+          .templateForElement(target)
+          .filter(({ label }) => label === "Open\u2026")
+          .map(({ command }) => command);
+
+      const backgroundCommands = openCommands(tabBar);
+      expect(backgroundCommands).toEqual(["launcher:open"]);
+      expect(openCommands(tabBar.querySelector(".tab .title"))).toEqual(["launcher:open-resource"]);
+      expect(openCommands(editor.getElement())).toEqual(["launcher:open-resource"]);
+
+      lumine.commands.dispatch(tabBar, backgroundCommands[0]);
+      await show.calls.mostRecent().returnValue;
+
+      expect(choose).toHaveBeenCalledOnceWith({ title: "Open", properties: ["openFile"] });
+      expect(main.pickers.get(window).context).toEqual(
+        jasmine.objectContaining({ pane, window, path: otherFile }),
+      );
+    } finally {
+      await lumine.packages.deactivatePackage("tabs");
+    }
+  });
+
   it("creates no Launcher host or request when the initial native file dialog is cancelled", async () => {
     const pane = lumine.workspace.getCenter().getActivePane();
     const window = pane.getContainer().getWindow();
