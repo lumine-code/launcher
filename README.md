@@ -27,12 +27,13 @@ Commands available in `lumine-workspace`:
 - `launcher:open`: choose a resource and how to open it,
 - `launcher:open-resource`: choose how to open the selected resource, or choose a file from an empty center pane.
 
-Commands available in `.launcher .select-list` when opening a resource:
+Use `launcher:use-default-action` to confirm the selected opening choice. The Actions menu shows it as **Use Default Action** with Enter.
 
-- `launcher:open-current`: use the selected opener in the current window,
+File openers may also offer these window commands.
+
 - `launcher:open-new-window`: use the selected opener in a new project window,
 - `launcher:open-detached-window`: use the selected opener in a detached editor window,
-- `launcher:open-this-window`: use the selected opener as the current window's project.
+- `launcher:open-this-window`: switch the current window to the file's parent project and open the file.
 
 Commands available in `.launcher-new .select-list`:
 
@@ -46,7 +47,7 @@ Choose Open File… from File or Open… from an empty center pane to select a f
 
 The system file dialog starts at the first project root. Without a project root, it uses the system's default location.
 
-The picker marks the default choice. For a single folder, choose **Open Project in New Window** or **Switch Project in This Window** directly from the list. With either project choice selected, Shift+Enter switches the current window to the folder and restores its saved project session when available.
+The picker marks the default choice. For a folder or saved project, choose **Open Project in New Window** or **Switch Project in This Window** directly from the list and confirm with Enter. Switching projects restores the saved session when available. The current-window choice is available when the window already runs with every requested Dev or Safe mode.
 
 Packages can request either picker through the launcher service. Capture the initiating pane before asynchronous work. Explicit opening accepts a local path or file URL, zero-based cursor positions, and a URI fragment for viewer destinations. Project requests preserve their complete folder set and launch modes; see the service contract for the request shape.
 

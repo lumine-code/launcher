@@ -73,7 +73,7 @@ describe("Launcher file picker", () => {
     expect(choiceIds(list)).toContain("text-editor");
     expectDefaultSelected(list);
     await list.selectItemById("text-editor");
-    const result = await list.runAction("launcher:open-current");
+    const result = await list.runAction("launcher:use-default-action");
 
     expect(result.status).toBe("success");
     expect(emptyPane.getItems().some((item) => item.getPath?.() === otherFile)).toBe(true);

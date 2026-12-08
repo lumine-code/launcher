@@ -89,7 +89,7 @@ The promise resolves when the picker is shown, rather than when an item is opene
 
 Commands `launcher:open` and `launcher:new` expose the same operations to menus and keymaps. Their event detail accepts the corresponding options. The contextual wrapper `launcher:open-resource` captures the selected tree entry or saved center item and passes its explicit path to Open. From an empty center pane it immediately requests a file through the native chooser. Global Open requests a file when no explicit path or project is supplied, regardless of editor focus. The default choice is selected when the list opens.
 
-When `path` identifies a directory, the built-in project opener appears as two choices, **Open Project in New Window** and **Switch Project in This Window**. A `project` request preserves the project's full set of folders and requested launch modes.
+Enter confirms the selected opening choice through `launcher:use-default-action`, shown as **Use Default Action** in the Actions menu. Directory `path` and `project` requests offer **Open Project in New Window** and **Switch Project in This Window** as direct choices. A `project` request preserves the project's full set of folders and requested launch modes. **Switch Project in This Window** is available when the current window already runs with every requested Dev or Safe mode.
 
 ## Teardown
 
