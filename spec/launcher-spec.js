@@ -694,15 +694,53 @@ describe("Open", () => {
       "Switch Project in This Window",
     );
     expect(thisWindowRow.querySelector(".badge")).toBeNull();
-    expect(actionNames(list)).toEqual(["select-list:toggle-keep-open"]);
 
     await list.setQuery("this window");
     expect(list.getFilteredItems().map(({ id }) => id)).toEqual(["project-folder:this-window"]);
     expect(list.getSelectedItem().id).toBe("project-folder:this-window");
-    expect(actionNames(list)).toEqual(["select-list:toggle-keep-open"]);
     await list.setQuery("new window");
     expect(list.getFilteredItems().map(({ id }) => id)).toEqual(["project-folder:new-window"]);
   });
+
+  for (const [destination, label] of [
+    ["new-window", "Open New Window"],
+    ["this-window", "Open This Window"],
+  ]) {
+    it(`shows the folder's ${destination} action with Enter in the Actions picker`, async () => {
+      selected = [folder];
+      const host = await show();
+      await host.getModel().selectItemById(`project-folder:${destination}`);
+      expect(await host.showActions()).toBe(true);
+      const actions = lumine.workspace
+        .getModalPanels()
+        .find((panel) => panel.isVisible())
+        .getItem();
+
+      const command = `launcher:open-${destination}`;
+      expect(actions.getItems().map((action) => action.command)).toEqual([
+        command,
+        "select-list:toggle-keep-open",
+      ]);
+      const action = actions.getSelectedItem();
+      expect(action.name).toBe(label);
+      expect(action.primary).toBe(true);
+      expect(action.keystrokes).toContain("enter");
+      const hints = Array.from(
+        actions.getElement().querySelectorAll('[role="option"] .key-binding'),
+        (hint) => hint.textContent,
+      );
+      expect(hints).toContain(process.platform === "darwin" ? "⏎" : "Enter");
+
+      await actions.confirmSelection();
+      if (destination === "new-window") {
+        expect(newWindow).toHaveBeenCalledTimes(1);
+        expect(lumine.project.getPaths()).toEqual([]);
+      } else {
+        expect(newWindow).not.toHaveBeenCalled();
+        expect(lumine.project.getPaths()).toEqual([folder]);
+      }
+    });
+  }
 
   it("keeps folder destination identities separate from registered opener IDs", async () => {
     selected = [folder];
