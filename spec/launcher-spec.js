@@ -358,7 +358,7 @@ describe("Open", () => {
     expect(host.isVisible()).toBe(true);
   });
 
-  it("keeps a folder Alt-click unavailable and opens its project only on Cmd/Ctrl-click", async () => {
+  it("keeps folder Alt-click unavailable and opens a new window on Cmd/Ctrl-click", async () => {
     selected = [folder];
     const host = await show();
     const action = jasmine.createSpy("unavailable action");
@@ -366,7 +366,7 @@ describe("Open", () => {
       host.getModel().onDidStartAction(action),
       host.getModel().onDidFinishAction(action),
     );
-    await clickChoice(host, "project-folder", { altKey: true }, undefined, false);
+    await clickChoice(host, "project-folder:this-window", { altKey: true }, undefined, false);
     subscription.dispose();
 
     expect(action).not.toHaveBeenCalled();
@@ -377,7 +377,7 @@ describe("Open", () => {
     expect(lumine.project.getPaths()).toEqual([]);
     expect(newWindow).not.toHaveBeenCalled();
     expect(detachedWindow).not.toHaveBeenCalled();
-    const { result } = await clickChoice(host, "project-folder", primaryClick);
+    const { result } = await clickChoice(host, "project-folder:this-window", primaryClick);
     expect(result.status).toBe("success");
     expect(newWindow).toHaveBeenCalledOnceWith(folder, {
       opener: "project-folder",
@@ -391,10 +391,10 @@ describe("Open", () => {
   it("opens a folder project in the current window on Shift-click", async () => {
     selected = [folder];
     const host = await show();
-    await host.getModel().selectItemById("open-external");
+    await host.getModel().selectItemById("opener:open-external");
     const { click, result } = await clickChoice(
       host,
-      "project-folder",
+      "project-folder:new-window",
       { shiftKey: true },
       ".badge",
     );
@@ -416,7 +416,7 @@ describe("Open", () => {
       const result =
         confirmation === "Enter"
           ? await confirmWithEnter(host)
-          : (await clickChoice(host, "project-folder", {}, ".primary-text")).result;
+          : (await clickChoice(host, "project-folder:new-window", {}, ".primary-text")).result;
 
       expect(result.status).toBe("success");
       expect(result.command).toBe("launcher:open-new-window");
@@ -430,24 +430,29 @@ describe("Open", () => {
       expect(lumine.shell.openPath).not.toHaveBeenCalled();
       expect(host.isDestroyed()).toBe(true);
     });
+
+    it(`switches the current project to the folder on ${confirmation}`, async () => {
+      lumine.project.setPaths([scratch]);
+      selected = [folder];
+      const host = await show();
+      const list = host.getModel();
+      let result;
+      if (confirmation === "Enter") {
+        lumine.commands.dispatch(list.getQueryEditor().getElement(), "core:move-down");
+        expect(list.getSelectedItem().id).toBe("project-folder:this-window");
+        result = await confirmWithEnter(host);
+      } else {
+        ({ result } = await clickChoice(host, "project-folder:this-window", {}, ".primary-text"));
+      }
+
+      expect(result.status).toBe("success");
+      expect(lumine.project.getPaths()).toEqual([folder]);
+      expect(newWindow).not.toHaveBeenCalled();
+      expect(detachedWindow).not.toHaveBeenCalled();
+      expect(lumine.shell.openPath).not.toHaveBeenCalled();
+      expect(host.isDestroyed()).toBe(true);
+    });
   }
-
-  it("presents New Window as a folder's only primary action with Enter and This Window with Shift-Enter", async () => {
-    selected = [folder];
-    const host = await show();
-    const actions = host.getModel().getAvailableActions();
-
-    expect(actions.map(({ command }) => command)).toEqual([
-      "launcher:open-new-window",
-      "launcher:open-this-window",
-      "select-list:toggle-keep-open",
-    ]);
-    const [newProject, currentProject] = actions;
-    expect(newProject.primary).toBe(true);
-    expect(newProject.keystrokes).toContain("enter");
-    expect(currentProject.primary).toBe(false);
-    expect(currentProject.keystrokes).toContain("shift-enter");
-  });
 
   it("only selects a file opener on Shift-click without a Shift-Enter binding", async () => {
     const { viewer, open } = registerViewer({ isDefaultEligible: () => false });
@@ -557,7 +562,7 @@ describe("Open", () => {
       const showInFolder = spyOn(external, "showInFolder").and.resolveTo("");
       const host = await show();
       const list = host.getModel();
-      await list.selectItemById(id);
+      await list.selectItemById(`opener:${id}`);
       const actions = list.getAvailableActions();
       expect(actions.map(({ command }) => command)).toEqual([
         "launcher:open-current",
@@ -667,47 +672,76 @@ describe("Open", () => {
     });
   }
 
-  it("offers a folder project as the default with distinct current and new-window actions", async () => {
+  it("shows both folder destinations as searchable rows before the system actions", async () => {
     selected = [folder];
     const host = await show();
     const list = host.getModel();
 
-    expect(list.getItems().map(({ id }) => id)).toEqual([
-      "project-folder",
-      "open-external",
-      "open-external:show",
+    expect(list.getItems().map(({ id, label }) => [id, label])).toEqual([
+      ["project-folder:new-window", "Open Project in New Window"],
+      ["project-folder:this-window", "Switch Project in This Window"],
+      ["open-external", "Open Externally"],
+      ["open-external:show", "Show in Folder"],
     ]);
-    expect(list.getSelectedItem()).toEqual({
-      id: "project-folder",
-      label: "Project Folder",
-      isDefault: true,
-      destinations: ["current", "new-window"],
-    });
-    expect(actionNames(list)).not.toContain("launcher:open-current");
-    expect(actionNames(list)).toContain("launcher:open-this-window");
-    expect(actionNames(list)).toContain("launcher:open-new-window");
-    expect(actionNames(list)).not.toContain("launcher:open-detached-window");
-    expect((await list.runAction("launcher:open-detached-window")).status).toBe("unavailable");
-    expect(detachedWindow).not.toHaveBeenCalled();
-    expect((await list.runAction("launcher:open-this-window")).status).toBe("success");
-    expect(lumine.project.getPaths()).toEqual([folder]);
-    expect(lumine.workspace.getTextEditors().some((editor) => editor.getPath() === folder)).toBe(
-      false,
+    expect(list.getSelectedItem().id).toBe("project-folder:new-window");
+    const newWindowRow = choiceRow(list, "project-folder:new-window");
+    const thisWindowRow = choiceRow(list, "project-folder:this-window");
+    expect(newWindowRow.querySelector(".primary-text").textContent).toBe(
+      "Open Project in New Window",
     );
+    expect(newWindowRow.querySelector(".badge").textContent).toBe("Default");
+    expect(thisWindowRow.querySelector(".primary-text").textContent).toBe(
+      "Switch Project in This Window",
+    );
+    expect(thisWindowRow.querySelector(".badge")).toBeNull();
+    expect(actionNames(list)).toEqual(["select-list:toggle-keep-open"]);
+
+    await list.setQuery("this window");
+    expect(list.getFilteredItems().map(({ id }) => id)).toEqual(["project-folder:this-window"]);
+    expect(list.getSelectedItem().id).toBe("project-folder:this-window");
+    expect(actionNames(list)).toEqual(["select-list:toggle-keep-open"]);
+    await list.setQuery("new window");
+    expect(list.getFilteredItems().map(({ id }) => id)).toEqual(["project-folder:new-window"]);
   });
 
-  it("opens a folder as a separate project in a new window", async () => {
+  it("keeps folder destination identities separate from registered opener IDs", async () => {
     selected = [folder];
+    const open = jasmine.createSpy("custom folder opener").and.returnValue("");
+    const id = "project-folder:this-window";
+    leases.add(
+      lumine.workspace.addPathOpener({
+        id,
+        label: "Custom Folder Opener",
+        pathKinds: ["directory"],
+        destinations: ["current"],
+        canOpen: () => true,
+        isDefaultEligible: () => false,
+        open,
+      }),
+    );
     const host = await show();
-    const result = await host.getModel().runAction("launcher:open-new-window");
+    await host.getModel().selectItemById(`opener:${id}`);
+    const result = await confirmWithEnter(host);
 
     expect(result.status).toBe("success");
-    expect(newWindow).toHaveBeenCalledOnceWith(folder, {
-      opener: "project-folder",
-      pathKind: "directory",
-      signal: result.signal,
-    });
+    expect(open).toHaveBeenCalledTimes(1);
+    const [openedPath, { opener }] = open.calls.mostRecent().args;
+    expect(openedPath).toBe(folder);
+    expect(opener).toBe(id);
     expect(lumine.project.getPaths()).toEqual([]);
+    expect(newWindow).not.toHaveBeenCalled();
+  });
+
+  it("keeps the existing project when the folder switch is cancelled", async () => {
+    lumine.project.setPaths([scratch]);
+    selected = [folder];
+    const confirmClose = spyOn(lumine.workspace, "confirmClose").and.resolveTo(false);
+    const host = await show();
+    await clickChoice(host, "project-folder:this-window");
+
+    expect(confirmClose).toHaveBeenCalledTimes(1);
+    expect(lumine.project.getPaths()).toEqual([scratch]);
+    expect(newWindow).not.toHaveBeenCalled();
     expect(detachedWindow).not.toHaveBeenCalled();
   });
 

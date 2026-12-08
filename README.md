@@ -42,11 +42,11 @@ Commands available in `.launcher-new .select-list`:
 
 Choose New Content… from File or New… from an empty center pane or its tab bar's context menu to select a content type. The chosen provider creates a fresh item; Launcher opens it in that pane's editor area. Each provider owns its document, process, persistence, and save behavior.
 
-Choose Open File… from File or Open… from an empty center pane to select a file through the system dialog, then choose its opener in Launcher. Cancelling the file dialog ends the request. From the tree or a saved center item, Open… lists that resource's openers directly. The original pane and window remain the destination throughout.
+Choose Open File… from File or Open… from an empty center pane to select a file through the system dialog, then choose its opener in Launcher. Cancelling the file dialog ends the request. From the tree or a saved center item, Open… lists choices for that resource directly. Launcher remembers the originating pane and window while you choose.
 
 The system file dialog starts at the first project root. Without a project root, it uses the system's default location.
 
-The picker marks the action ordinary opening would use as Default. Window destinations apply only to actions that support them. Folders open as projects in a new window by default; This Window switches the current project to the folder.
+The picker marks the default choice. For a single folder, choose **Open Project in New Window** or **Switch Project in This Window** directly from the list. With either project choice selected, Shift+Enter switches the current window to the folder and restores its saved project session when available.
 
 Packages can request either picker through the launcher service. Capture the initiating pane before asynchronous work. Explicit opening accepts a local path or file URL, zero-based cursor positions, and a URI fragment for viewer destinations. Project requests preserve their complete folder set and launch modes; see the service contract for the request shape.
 
