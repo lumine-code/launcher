@@ -95,7 +95,7 @@ System actions such as **Open Externally** and **Show in Folder** let the picker
 
 ## Teardown
 
-Consumers return a Disposable that releases their reference when the service edge disappears. A retired service rejects further requests. Removing Launcher dismisses its pickers and aborts pending requests and actions, including override callbacks through their action signals. Callers remain responsible for releasing callback references and handling their providers' retirement. Consuming this service never activates Launcher.
+Consumers return a Disposable that releases their reference when the service edge disappears. A retired service rejects further requests. Removing Launcher dismisses its pickers and aborts pending picker work, including override callbacks through their action signals. A system request already handed to Open External can finish after Launcher is removed. Callers remain responsible for releasing callback references and handling their providers' retirement. Consuming this service never activates Launcher.
 
 ## Versioning
 
