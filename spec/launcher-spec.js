@@ -697,6 +697,35 @@ describe("Open", () => {
     });
   });
 
+  it("lets an accepted system opening finish after Launcher deactivates", async () => {
+    const reply = Promise.withResolvers();
+    lumine.shell.openPath.and.returnValue(reply.promise);
+    const open = spyOn(external, "openExternal").and.callThrough();
+    const host = await show();
+    const list = host.getModel();
+    await list.selectItemById("open-external");
+    const action = list.confirmSelection();
+    try {
+      await conditionPromise(
+        () => host.isDestroyed() && lumine.shell.openPath.calls.any(),
+        "External opening handed to the system",
+      );
+      expect((await action).status).toBe("success");
+      expect(open).toHaveBeenCalledOnceWith(file);
+      const finish = jasmine.createSpy("finish opening");
+      const opening = open.calls.mostRecent().returnValue.then(finish);
+
+      await lumine.packages.deactivatePackage("launcher");
+      expect(finish).not.toHaveBeenCalled();
+
+      reply.resolve("");
+      await opening;
+      expect(finish).toHaveBeenCalledOnceWith("");
+    } finally {
+      reply.resolve("");
+    }
+  });
+
   it("shows both folder destinations as searchable rows before the system actions", async () => {
     selected = [folder];
     const host = await show();
