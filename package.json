@@ -53,6 +53,11 @@
     }
   },
   "consumedServices": {
+    "busy-signal": {
+      "versions": {
+        "^1.0.0": "consumeBusySignal"
+      }
+    },
     "tree-view.selection": {
       "versions": {
         "^1.0.0": "consumeTreeViewSelection"

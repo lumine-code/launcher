@@ -181,6 +181,7 @@ describe("Open", () => {
       label: "Open Externally",
       isDefault: true,
       destinations: ["current"],
+      sideEffect: true,
     });
     expect(list.getElement().querySelector('[role="option"] .badge').textContent).toBe("Default");
     expect(lumine.shell.openPath).not.toHaveBeenCalled();
@@ -638,6 +639,64 @@ describe("Open", () => {
     });
   }
 
+  it("closes Actions and opens the same file in Text Editor while the system is still responding", async () => {
+    const shell = Promise.withResolvers();
+    lumine.shell.openPath.and.returnValue(shell.promise);
+    const host = await show();
+    await host.getModel().selectItemById("open-external");
+    await host.showActions();
+    const actions = lumine.workspace
+      .getModalPanels()
+      .find((panel) => panel.isVisible())
+      .getItem();
+    const external = actions.confirmSelection();
+    try {
+      await conditionPromise(
+        () => host.isDestroyed() && lumine.shell.openPath.calls.any(),
+        "Launcher closing after handing off to the system",
+      );
+      expect((await external).status).toBe("success");
+      expect(main.operations.size).toBe(1);
+
+      const next = await show();
+      await next.getModel().selectItemById("text-editor");
+      const internal = next.getModel().confirmSelection();
+      await conditionPromise(
+        () => lumine.workspace.getTextEditors().some((editor) => editor.getPath() === file),
+        "Text Editor opening before the system replies",
+      );
+      expect((await internal).status).toBe("success");
+      expect(main.operations.size).toBe(1);
+    } finally {
+      shell.resolve("");
+      await external;
+      await conditionPromise(() => main.operations.size === 0, "system opening cleanup");
+    }
+  });
+
+  it("reports a failed system action after the picker closes", async () => {
+    const shell = Promise.withResolvers();
+    lumine.shell.showItemInFolder.and.returnValue(shell.promise);
+    const error = spyOn(lumine.notifications, "addError");
+    const host = await show();
+    await host.getModel().selectItemById("open-external:show");
+    const action = host.getModel().confirmSelection();
+    try {
+      await conditionPromise(
+        () => host.isDestroyed() && lumine.shell.showItemInFolder.calls.any(),
+        "Launcher closing after requesting a system reveal",
+      );
+      expect((await action).status).toBe("success");
+    } finally {
+      shell.reject(new Error("The system could not reveal the file"));
+      await conditionPromise(() => error.calls.any(), "system action failure notification");
+    }
+    expect(error).toHaveBeenCalledOnceWith("Unable to run the system opening action.", {
+      detail: "The system could not reveal the file",
+      dismissable: true,
+    });
+  });
+
   it("shows both folder destinations as searchable rows before the system actions", async () => {
     selected = [folder];
     const host = await show();
@@ -952,6 +1011,7 @@ describe("Open", () => {
     host = await main.open(target);
     await host.getModel().selectItemById("opener:open-external:show");
     await host.getModel().runAction("launcher:use-default-action");
+    await conditionPromise(() => main.operations.size === 0, "both project roots revealed");
     expect(lumine.shell.showItemInFolder.calls.allArgs()).toEqual([[folder], [secondFolder]]);
     expect(lumine.application.openWindow).not.toHaveBeenCalled();
   });

@@ -68,6 +68,7 @@ Adjust the picker width and badges in your `styles.css`:
 
 - [`launcher`](docs/launcher.md): provided to packages that request the Open or New picker.
 - [`launcher.provider`](docs/launcher.provider.md): consumed to discover factories for new center content.
+- `busy-signal`: consumed to report path checks, opening and content creation in the status bar.
 - `tree-view.selection`: consumed to read selected paths in the tree.
 - `background-tips.provider`: provided to background-tips to explain content creation and resource opening.
 

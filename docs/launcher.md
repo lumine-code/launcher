@@ -91,6 +91,10 @@ Commands `launcher:open` and `launcher:new` expose the same operations to menus 
 
 Enter confirms the selected opening choice through `launcher:use-default-action`, shown as **Use Default Action** in the Actions menu. Directory `path` and `project` requests offer **Open Project in New Window** and **Switch Project in This Window** as direct choices. A `project` request preserves the project's full set of folders and requested launch modes. **Switch Project in This Window** is available when the current window already runs with every requested Dev or Safe mode.
 
+System actions such as **Open Externally** and **Show in Folder** let the picker close while the operating system responds. Opening failures are reported through notifications.
+
+When `busy-signal` is available, Launcher reports path checks, openings and content creation in the status bar. A system action keeps its report until the operation finishes, including after the picker closes.
+
 ## Teardown
 
 Consumers return a Disposable that releases their reference when the service edge disappears. A retired service rejects further requests. Removing Launcher dismisses its pickers and aborts pending requests and actions, including override callbacks through their action signals. Callers remain responsible for releasing callback references and handling their providers' retirement. Consuming this service never activates Launcher.
