@@ -91,9 +91,7 @@ Commands `launcher:open` and `launcher:new` expose the same operations to menus 
 
 Enter confirms the selected opening choice through `launcher:use-default-action`, shown as **Use Default Action** in the Actions menu. Directory `path` and `project` requests offer **Open Project in New Window** and **Switch Project in This Window** as direct choices. A `project` request preserves the project's full set of folders and requested launch modes. **Switch Project in This Window** is available when the current window already runs with every requested Dev or Safe mode.
 
-System actions such as **Open Externally** and **Show in Folder** let the picker close while the operating system responds. A path opener declared as `sideEffect: true` owns its work and reports its progress through `busy-signal`. Launcher reports opening failures through notifications when the opener rejects.
-
-When `busy-signal` is available, Launcher reports path checks, editor and project openings, and content creation in the status bar. An external opening keeps the Open External report active until the operation finishes, including after the picker closes.
+System actions such as **Open Externally** and **Show in Folder** let the picker close while the operating system responds. Open External reports its progress in the status bar through `busy-signal`. Launcher reports opening failures through notifications when the opener rejects.
 
 ## Teardown
 
