@@ -60,10 +60,10 @@ describe("Launcher busy signal", () => {
     return { active, lease };
   }
 
-  async function openFile(id) {
+  async function openFile(id, options) {
     const host = await main.open({
       target: lumine.workspace.getElement(),
-      detail: { path: __filename },
+      detail: { path: __filename, ...options },
     });
     await host.getModel().selectItemById(id);
     expect(host.getModel().getSelectedItem().id).toBe(id);
@@ -166,7 +166,7 @@ describe("Launcher busy signal", () => {
   });
 
   for (const outcome of ["success", "error"]) {
-    it(`keeps Open Externally busy after Launcher closes and clears it on ${outcome}`, async () => {
+    it(`keeps one Open Externally report after Launcher closes and clears it on ${outcome}`, async () => {
       const { active } = provideBusySignal();
       const result = delay();
       const warning = spyOn(lumine.notifications, "addWarning");
@@ -179,6 +179,27 @@ describe("Launcher busy signal", () => {
       expect(warning.calls.any()).toBe(outcome === "error");
     });
   }
+
+  it("reports a request override of an external opener while its callback runs", async () => {
+    await lumine.packages.activatePackage("open-external");
+    const { active } = provideBusySignal();
+    const result = delay();
+    const override = jasmine.createSpy("open request override").and.returnValue(result.promise);
+    const shell = spyOn(lumine.shell, "openPath");
+    const host = await openFile("open-external", {
+      openerOverrides: [{ id: "open-external", destinations: ["current"], open: override }],
+    });
+    expect(active.size).toBe(0);
+
+    const action = host.getModel().confirmSelection();
+    await conditionPromise(() => override.calls.any(), "Launcher running the opener override");
+    expect(active.size).toBe(1);
+    expect(shell).not.toHaveBeenCalled();
+
+    result.resolve();
+    expect((await action).status).toBe("success");
+    expect(active.size).toBe(0);
+  });
 
   it("clears a retired service's report and uses its replacement", async () => {
     const first = provideBusySignal();
@@ -202,13 +223,17 @@ describe("Launcher busy signal", () => {
     expect(replacement.active.size).toBe(0);
   });
 
-  it("clears a pending external open's report when Launcher is deactivated", async () => {
+  it("keeps a handed-off open reported when Launcher is deactivated", async () => {
     const { active } = provideBusySignal();
-    await startExternalOpen(delay());
+    const result = delay();
+    await startExternalOpen(result);
     expect(active.size).toBe(1);
 
     await lumine.packages.deactivatePackage("launcher");
-    expect(active.size).toBe(0);
+    expect(active.size).toBe(1);
+
+    result.resolve("");
+    await conditionPromise(() => active.size === 0, "External open busy report cleared");
   });
 
   it("opens a file without a busy signal provider", async () => {
