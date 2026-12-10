@@ -1594,6 +1594,51 @@ describe("Open", () => {
       expect(open).not.toHaveBeenCalled();
     });
 
+    it("releases a real hidden window when a canceled override never answers", async () => {
+      const { open } = registerViewer();
+      detachedWindow.and.callThrough();
+      lumine.workspace.releaseEditorWindow.and.callThrough();
+      const pending = Promise.withResolvers();
+      const began = Promise.withResolvers();
+      const override = jasmine
+        .createSpy("unfinished detached opening")
+        .and.callFake((_uri, options) => {
+          began.resolve(options);
+          return pending.promise;
+        });
+      const host = await openWith([overrideFor(override, ["detached-window"])]);
+      const execute = spyOn(main, "execute").and.callThrough();
+      const action = host.getModel().runAction("launcher:use-default-action");
+      const { pane, signal } = await began.promise;
+      const window = pane.getContainer().getWindow();
+      const execution = execute.calls.mostRecent().returnValue;
+      const settled = execution.catch((error) => error);
+
+      try {
+        expect(lumine.workspace.getWindows()).toContain(window);
+        host.cancel();
+        expect((await action).status).toBe("aborted");
+        expect(signal.aborted).toBe(true);
+        await conditionPromise(
+          () => window.isDestroyed(),
+          "the canceled override's hidden window to close",
+          1500,
+        );
+        expect(lumine.workspace.getWindows()).not.toContain(window);
+        expect((await settled).name).toBe("AbortError");
+        expect(open).not.toHaveBeenCalled();
+
+        pending.reject(new Error("Late override failure"));
+        await timeoutPromise(0);
+        expect(lumine.workspace.getWindows()).not.toContain(window);
+      } finally {
+        host.cancel();
+        pending.resolve();
+        await settled;
+        if (!window.isDestroyed()) await lumine.workspace.releaseEditorWindow(window);
+      }
+    });
+
     it("uses the main destination pane after switching this window's project", async () => {
       const { viewer, open } = registerViewer();
       lumine.project.setPaths([scratch]);
