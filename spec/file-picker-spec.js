@@ -10,7 +10,7 @@ describe("Launcher file picker", () => {
     jasmine.attachToDOM(lumine.workspace.getElement());
     projectPaths = lumine.project.getPaths();
     lumine.project.setPaths([]);
-    lumine.config.set("tree-view.alwaysOpenExisting", false);
+    lumine.config.set("core.reuseOpenFilesAcrossPanes", false);
     main = (await lumine.packages.activatePackage("launcher")).mainModule;
   });
 
@@ -255,4 +255,39 @@ describe("Launcher file picker", () => {
       jasmine.objectContaining({ pane, window: extra, path: otherFile }),
     );
   });
+
+  for (const reuse of [true, false]) {
+    it(`respects file reuse set to ${reuse} across windows with Tree View inactive`, async () => {
+      lumine.config.set("core.reuseOpenFilesAcrossPanes", reuse);
+      const workspace = lumine.workspace;
+      const originalPane = workspace.getMainWindow().getEditorContainer().getActivePane();
+      const openOptions = {
+        pane: originalPane,
+        opener: "text-editor",
+        pending: false,
+      };
+      const existing = await workspace.open(file, openOptions);
+      const other = await workspace.open(otherFile, openOptions);
+      const extra = await workspace.openEditorWindow({ show: false });
+      const pane = extra.getEditorContainer().getActivePane();
+      const host = await main.provideLauncher().open({ path: file, pane });
+      const list = host.getModel();
+      await list.selectItemById("text-editor");
+
+      const result = await list.runAction("launcher:use-default-action");
+
+      expect(result.status).toBe("success");
+      expect(lumine.packages.isPackageActive("tree-view")).toBeFalse();
+      expect(originalPane.itemForURI(file)).toBe(existing);
+      expect(originalPane.getActiveItem()).toBe(reuse ? existing : other);
+      if (reuse) {
+        expect(pane.getItems()).toEqual([]);
+      } else {
+        const opened = pane.getActiveItem();
+        expect(opened?.getPath()).toBe(file);
+        expect(opened).not.toBe(existing);
+        expect(pane.getItems()).toEqual([opened]);
+      }
+    });
+  }
 });

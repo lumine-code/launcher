@@ -268,14 +268,18 @@ describe("Open", () => {
     expect(newWindow).not.toHaveBeenCalled();
   });
 
-  it("opens Text Editor in a detached window even when another viewer is default", async () => {
+  it("opens Text Editor in an explicit detached window even with file reuse enabled", async () => {
+    lumine.config.set("core.reuseOpenFilesAcrossPanes", true);
     const { open } = registerViewer();
+    const source = lumine.workspace.getActivePane();
+    const existing = await lumine.workspace.open(file, { pane: source, opener: "text-editor" });
     const { pane } = hiddenEditorWindow();
     const host = await show();
     await host.getModel().selectItemById("text-editor");
     const result = await host.getModel().runAction("launcher:open-detached-window");
 
     expect(result.status).toBe("success");
+    expect(source.getItems()).toEqual([existing]);
     expect(pane.getItems()[0].getText()).toBe("first document\n");
     expect(open).not.toHaveBeenCalled();
   });
@@ -1421,7 +1425,7 @@ describe("Open", () => {
         .createSpy("request opening")
         .and.callFake((uri, options) => lumine.workspace.open(viewer, options));
       lumine.config.set("core.allowPendingPaneItems", true);
-      lumine.config.set("tree-view.alwaysOpenExisting", true);
+      lumine.config.set("core.reuseOpenFilesAcrossPanes", true);
       const host = await openWith([overrideFor(override)], {
         pane,
         initialLine: 4,
