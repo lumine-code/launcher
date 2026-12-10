@@ -3,7 +3,7 @@ const fsPromises = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { CompositeDisposable } = require("lumine");
+const { CompositeDisposable, Disposable } = require("lumine");
 
 describe("Open", () => {
   const primaryClick = process.platform === "darwin" ? { metaKey: true } : { ctrlKey: true };
@@ -1387,6 +1387,20 @@ describe("Open", () => {
   });
 
   describe("request-scoped opener overrides", () => {
+    let service;
+
+    beforeEach(() => {
+      leases.add(
+        lumine.packages.serviceHub.consume("launcher", "1.0.0", (value) => {
+          service = value;
+          return new Disposable(() => {
+            if (service === value) service = null;
+          });
+        }),
+      );
+      expect(service).toBeDefined();
+    });
+
     const viewerId = "launcher:spec-viewer";
     const openerActionNames = (list) =>
       actionNames(list).filter((command) => command.startsWith("launcher:"));
@@ -1396,7 +1410,7 @@ describe("Open", () => {
       open,
     });
     const openWith = (openerOverrides, options = {}) =>
-      main.provideLauncher().open({ path: file, openerOverrides, ...options });
+      service.open({ path: file, openerOverrides, ...options });
 
     it("uses the public opener's row and default while opening through the request callback", async () => {
       const canOpen = jasmine.createSpy("public opener availability").and.returnValue(true);
@@ -1458,7 +1472,7 @@ describe("Open", () => {
       expect(override).not.toHaveBeenCalled();
       expect(open).not.toHaveBeenCalled();
 
-      host = await main.provideLauncher().open({ path: file });
+      host = await service.open({ path: file });
       await host.getModel().selectItemById(viewerId);
       await host.getModel().runAction("launcher:use-default-action");
 
@@ -1727,7 +1741,7 @@ describe("Open", () => {
       for (const descriptors of malformed) {
         expect(await openWith(descriptors)).toBeUndefined();
       }
-      expect(await main.provideLauncher().open({ openerOverrides: [valid] })).toBeUndefined();
+      expect(await service.open({ openerOverrides: [valid] })).toBeUndefined();
       expect(await openWith([valid], { project: { paths: [folder] } })).toBeUndefined();
       expect(notification).toHaveBeenCalledTimes(malformed.length + 2);
       expect(native).not.toHaveBeenCalled();

@@ -4,7 +4,7 @@ Opens the resource or new-content picker in a captured workspace context.
 
 |             |                                        |
 | ----------- | -------------------------------------- |
-| Version     | `1.1.0`                                |
+| Version     | `1.0.0`                                |
 | Provided by | Launcher's `provideLauncher()` method. |
 | Consumed by | Packages that request a picker.        |
 | Owner       | Launcher.                              |
@@ -15,7 +15,7 @@ Opens the resource or new-content picker in a captured workspace context.
 {
   "consumedServices": {
     "launcher": {
-      "versions": { "^1.1.0": "consumeLauncher" }
+      "versions": { "^1.0.0": "consumeLauncher" }
     }
   }
 }
@@ -99,4 +99,4 @@ Consumers return a Disposable that releases their reference when the service edg
 
 ## Versioning
 
-The provider declares `1.1.0`. Consumers using `openerOverrides` declare `^1.1.0`; existing consumers declaring `^1.0.0` remain compatible. This preproduction API replaces command requests under the former package name without aliases.
+The provider declares `1.0.0`, which includes `openerOverrides`. Consumers declare `^1.0.0`. This preproduction API replaces command requests under the former package name without aliases.
