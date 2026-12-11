@@ -419,6 +419,23 @@ describe("Launcher New", () => {
     });
   }
 
+  it("discards a created item when cancellation arrives before the pane takes ownership", async () => {
+    const { provider, release, began } = delayedProvider();
+    const item = makeItem();
+    const controller = new AbortController();
+    const open = spyOn(lumine.workspace, "open").and.callThrough();
+    const pending = main.createItem(context(), { id: provider.id }, controller.signal);
+    await began;
+    release(item);
+    await Promise.resolve();
+    controller.abort("picker closed");
+
+    await expectAsync(pending).toBeRejectedWithError("Opening was cancelled.");
+    expect(open).not.toHaveBeenCalled();
+    expect(item.destroy).toHaveBeenCalledTimes(1);
+    expect(main.operations.size).toBe(0);
+  });
+
   for (const retirement of ["window closure", "pane closure"]) {
     it(`destroys a late result after target ${retirement}`, async () => {
       const captured = context();
