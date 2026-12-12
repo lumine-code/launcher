@@ -96,7 +96,7 @@ describe("Open", () => {
     const window = {
       getEditorContainer: () => ({
         getActivePane: () => pane,
-        getPaneItems: () => pane.getItems(),
+        hasPaneItems: () => pane.itemAtIndex(0) !== undefined,
         getPanes: () => [pane],
       }),
       isDestroyed: () => destroyed,
@@ -976,6 +976,19 @@ describe("Open", () => {
     );
   });
 
+  it("validates the first project folder only once when preparing a request", async () => {
+    const secondFolder = path.join(scratch, "another-project");
+    fs.mkdirSync(secondFolder);
+    const stat = spyOn(fsPromises, "stat").and.callThrough();
+    const context = await main.resolveContext({
+      target: row,
+      detail: { project: { paths: [folder, secondFolder] } },
+    });
+    expect(context.path).toBe(folder);
+    expect(stat.calls.allArgs().filter(([entry]) => entry === folder)).toHaveSize(1);
+    expect(stat.calls.allArgs().filter(([entry]) => entry === secondFolder)).toHaveSize(1);
+  });
+
   it("preserves every project folder and launch mode in a new project window", async () => {
     const secondFolder = path.join(scratch, "another-project");
     fs.mkdirSync(secondFolder);
@@ -1353,6 +1366,7 @@ describe("Open", () => {
     await expectAsync(execute.calls.mostRecent().returnValue).toBeRejectedWithError(
       "Opening was cancelled.",
     );
+    expect(window.show).toHaveBeenCalledTimes(1);
     expect(window.focus).not.toHaveBeenCalled();
     expect(host.isDestroyed()).toBe(true);
   });
@@ -1562,6 +1576,43 @@ describe("Open", () => {
       await host.getModel().runAction("launcher:use-default-action");
       expect(override).not.toHaveBeenCalled();
       expect(lumine.workspace.getActiveTextEditor().getPath()).toBe(file);
+    });
+
+    it("preserves unrelated edits when an override declines a detached opening", async () => {
+      registerViewer();
+      const { window, pane } = hiddenEditorWindow();
+      const draft = lumine.workspace.buildTextEditor();
+      const override = async () => {
+        pane.activateItem(draft);
+        draft.setText("unrelated draft");
+        return null;
+      };
+      const host = await openWith([overrideFor(override, ["detached-window"])]);
+      try {
+        await host.getModel().runAction("launcher:use-default-action");
+        expect(window.destroy).not.toHaveBeenCalled();
+        expect(window.show).toHaveBeenCalledTimes(1);
+        expect(window.focus).not.toHaveBeenCalled();
+        expect(pane.hasItem(draft)).toBeTrue();
+        expect(draft.getText()).toBe("unrelated draft");
+      } finally {
+        draft.destroy();
+      }
+    });
+
+    it("does not focus a window whose target changed while being shown", async () => {
+      const { viewer } = registerViewer();
+      const { window, pane } = hiddenEditorWindow();
+      const draft = lumine.workspace.buildTextEditor();
+      window.show.and.callFake(async () => pane.activateItem(draft));
+      const host = await openWith([
+        overrideFor((_uri, options) => lumine.workspace.open(viewer, options), ["detached-window"]),
+      ]);
+      await host.getModel().runAction("launcher:use-default-action");
+      expect(pane.getActiveItem()).toBe(draft);
+      expect(window.show).toHaveBeenCalledTimes(1);
+      expect(window.focus).not.toHaveBeenCalled();
+      expect(window.destroy).not.toHaveBeenCalled();
     });
 
     it("opens an overridden viewer in the chosen detached pane before presenting its window", async () => {

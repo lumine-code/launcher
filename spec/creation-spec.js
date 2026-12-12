@@ -447,15 +447,43 @@ describe("Launcher New", () => {
       if (retirement === "window closure") {
         spyOn(captured.window, "isDestroyed").and.returnValue(true);
       } else {
-        spyOn(captured.window.getEditorContainer(), "getPanes").and.returnValue([]);
+        const container = captured.window.getEditorContainer();
+        const membership = spyOn(container, "hasPane").and.callThrough();
+        membership.withArgs(captured.pane).and.returnValue(false);
       }
       release(item);
       await pending;
 
       expect(open).not.toHaveBeenCalled();
       expect(item.destroy).toHaveBeenCalledTimes(1);
+      expect(lumine.workspace.paneForItem(item)).toBeUndefined();
+      expect(main.operations.size).toBe(0);
     });
   }
+
+  it("discards a late factory result when its live pane moved into a different window", async () => {
+    const captured = context();
+    const { provider, release, began } = delayedProvider();
+    const item = makeItem();
+    const pending = main.createItem(captured, { id: provider.id });
+    await began;
+    const extra = await lumine.workspace.detachPane(captured.pane);
+    try {
+      expect(captured.pane.isDestroyed()).toBeFalse();
+      expect(extra.getEditorContainer().hasPane(captured.pane)).toBeTrue();
+      expect(captured.window.getEditorContainer().hasPane(captured.pane)).toBeFalse();
+      const open = spyOn(lumine.workspace, "open").and.callThrough();
+      release(item);
+      await pending;
+      expect(open).not.toHaveBeenCalled();
+      expect(lumine.workspace.paneForItem(item)).toBeUndefined();
+      expect(item.destroy).toHaveBeenCalledTimes(1);
+      expect(main.operations.size).toBe(0);
+    } finally {
+      release(item);
+      await lumine.workspace.attachWindow(extra);
+    }
+  });
 
   it("cancels a running picker action immediately and destroys its later factory result", async () => {
     const { release, began } = delayedProvider();

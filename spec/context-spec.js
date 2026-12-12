@@ -31,6 +31,43 @@ describe("Launcher command context", () => {
     return { event, host: await call.returnValue };
   }
 
+  it("checks pane ownership directly when resolving both modes", async () => {
+    const window = lumine.workspace.getMainWindow();
+    const container = window.getEditorContainer();
+    const pane = container.getActivePane();
+    const event = { context: { documentPane: pane, window }, detail: { path: __filename } };
+    const scan = spyOn(container, "getPanes").and.callThrough();
+    expect(main.creationContext(event).pane).toBe(pane);
+    expect((await main.resolveContext(event)).pane).toBe(pane);
+    expect(scan).not.toHaveBeenCalled();
+  });
+
+  it("does not replace a newer Open picker when an earlier switch to New finishes late", async () => {
+    const window = lumine.workspace.getMainWindow();
+    const event = { target: lumine.workspace.getElement(), detail: { path: __filename } };
+    const existing = await main.open(event);
+    const destroy = existing.destroy.bind(existing);
+    const entered = Promise.withResolvers();
+    const gate = Promise.withResolvers();
+    spyOn(existing, "destroy").and.callFake(async () => {
+      await destroy();
+      entered.resolve();
+      await gate.promise;
+    });
+    const switching = main.create(event);
+    await entered.promise;
+    let current;
+    try {
+      current = await main.open(event);
+    } finally {
+      gate.resolve();
+    }
+    expect(await switching).toBeUndefined();
+    expect(current.isVisible()).toBeTrue();
+    expect(main.pickers.get(window).host).toBe(current);
+    expect(main.requests.get(window)).toBe(main.pickers.get(window).request);
+  });
+
   it("keeps the Open dispatch pane when switching to New after real asynchronous destruction", async () => {
     const workspace = lumine.workspace;
     const original = workspace.getCenter().getActivePane();
