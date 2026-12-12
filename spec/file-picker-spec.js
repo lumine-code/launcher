@@ -73,7 +73,7 @@ describe("Launcher file picker", () => {
     expect(choiceIds(list)).toContain("text-editor");
     expectDefaultSelected(list);
     await list.selectItemById("text-editor");
-    const result = await list.runAction("launcher:use-default-action");
+    const result = await list.runAction("launcher:open-in-current-window");
 
     expect(result.status).toBe("success");
     expect(emptyPane.getItems().some((item) => item.getPath?.() === otherFile)).toBe(true);
@@ -274,7 +274,7 @@ describe("Launcher file picker", () => {
       const list = host.getModel();
       await list.selectItemById("text-editor");
 
-      const result = await list.runAction("launcher:use-default-action");
+      const result = await list.runAction("launcher:open-in-current-window");
 
       expect(result.status).toBe("success");
       expect(lumine.packages.isPackageActive("tree-view")).toBeFalse();

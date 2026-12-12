@@ -179,6 +179,7 @@ describe("Open", () => {
     expect(list.getItems()[0]).toEqual({
       id: "open-external",
       label: "Open Externally",
+      description: "Open the file or folder with its default application.",
       isDefault: true,
       destinations: ["current"],
       sideEffect: true,
@@ -196,7 +197,7 @@ describe("Open", () => {
     const otherPane = originalPane.splitRight();
     otherPane.activate();
     await list.selectItemById("text-editor");
-    const result = await list.runAction("launcher:use-default-action");
+    const result = await list.runAction("launcher:open-in-current-window");
 
     expect(result.status).toBe("success");
     const editor = originalPane.getItems().find((item) => item.getPath?.() === file);
@@ -211,7 +212,7 @@ describe("Open", () => {
     it(`respects pending configuration ${allowPending} for default opening`, async () => {
       lumine.config.set("core.allowPendingPaneItems", allowPending);
       const host = await show();
-      await host.getModel().runAction("launcher:use-default-action");
+      await host.getModel().runAction("launcher:open-in-current-window");
       const pane = lumine.workspace.getMainWindow().getEditorContainer().getActivePane();
       const editor = pane.getItems().find((item) => item.getPath?.() === file);
 
@@ -226,7 +227,7 @@ describe("Open", () => {
     const host = await show();
     expect(host.getModel().getSelectedItem().id).toBe("text-editor");
     await host.getModel().selectItemById("launcher:spec-viewer");
-    const result = await host.getModel().runAction("launcher:open-new-window");
+    const result = await host.getModel().runAction("launcher:open-in-new-window");
 
     expect(result.status).toBe("success");
     expect(newWindow).toHaveBeenCalledOnceWith(file, {
@@ -246,7 +247,7 @@ describe("Open", () => {
     expect(host.getModel().getSelectedItem().id).toBe("text-editor");
     await host.getModel().selectItemById("launcher:spec-viewer");
     const workspaceOpen = spyOn(lumine.workspace, "open").and.callThrough();
-    const result = await host.getModel().runAction("launcher:open-detached-window");
+    const result = await host.getModel().runAction("launcher:open-in-detached-window");
 
     expect(result.status).toBe("success");
     expect(detachedWindow).toHaveBeenCalledOnceWith({ show: false });
@@ -276,7 +277,7 @@ describe("Open", () => {
     const { pane } = hiddenEditorWindow();
     const host = await show();
     await host.getModel().selectItemById("text-editor");
-    const result = await host.getModel().runAction("launcher:open-detached-window");
+    const result = await host.getModel().runAction("launcher:open-in-detached-window");
 
     expect(result.status).toBe("success");
     expect(source.getItems()).toEqual([existing]);
@@ -292,7 +293,7 @@ describe("Open", () => {
     const { result } = await clickChoice(host, "launcher:spec-viewer", {}, ".primary-text");
 
     expect(result.status).toBe("success");
-    expect(result.command).toBe("launcher:use-default-action");
+    expect(result.command).toBe("launcher:open-in-current-window");
     expect(open).toHaveBeenCalledTimes(1);
     expect(originalPane.getItems()).toContain(viewer);
     expect(newWindow).not.toHaveBeenCalled();
@@ -308,7 +309,7 @@ describe("Open", () => {
 
     expect(click.defaultPrevented).toBe(true);
     expect(result.status).toBe("success");
-    expect(result.command).toBe("launcher:open-new-window");
+    expect(result.command).toBe("launcher:open-in-new-window");
     expect(newWindow).toHaveBeenCalledOnceWith(file, {
       opener: "launcher:spec-viewer",
       pathKind: "file",
@@ -327,7 +328,7 @@ describe("Open", () => {
     const { result } = await clickChoice(host, "text-editor", { altKey: true }, ".primary-text");
 
     expect(result.status).toBe("success");
-    expect(result.command).toBe("launcher:open-detached-window");
+    expect(result.command).toBe("launcher:open-in-detached-window");
     expect(detachedWindow).toHaveBeenCalledOnceWith({ show: false });
     expect(pane.getItems().length).toBe(1);
     expect(pane.getItems()[0].getPath()).toBe(file);
@@ -363,23 +364,22 @@ describe("Open", () => {
     expect(host.isVisible()).toBe(true);
   });
 
-  it("selects folder choices on modified clicks without opening a different destination", async () => {
+  it("does not bind Cmd/Ctrl-click to a second Project Root opening", async () => {
     selected = [folder];
     const host = await show();
     const list = host.getModel();
     const action = jasmine.createSpy("started action");
     leases.add(list.onDidStartAction(action));
-    for (const [destination, modifiers] of [
-      ["this-window", primaryClick],
-      ["new-window", { shiftKey: true }],
-      ["this-window", { altKey: true }],
-    ]) {
-      const id = `project-folder:${destination}`;
-      const { click } = await clickChoice(host, id, modifiers, ".primary-text", false);
-      expect(click.defaultPrevented).toBe(true);
-      expect(list.getSelectedItem().id).toBe(id);
-    }
+    const { click } = await clickChoice(
+      host,
+      "project-folder",
+      primaryClick,
+      ".primary-text",
+      false,
+    );
 
+    expect(click.defaultPrevented).toBe(true);
+    expect(list.getSelectedItem().id).toBe("project-folder");
     expect(action).not.toHaveBeenCalled();
     expect(host.isVisible()).toBe(true);
     expect(lumine.project.getPaths()).toEqual([]);
@@ -387,46 +387,34 @@ describe("Open", () => {
     expect(detachedWindow).not.toHaveBeenCalled();
   });
 
+  it("switches projects on Alt-click even when a different opener was selected", async () => {
+    selected = [folder];
+    const host = await show();
+    await host.getModel().selectItemById("open-external");
+    const { result } = await clickChoice(host, "project-folder", { altKey: true });
+    expect(result.command).toBe("launcher:switch-project-in-this-window");
+    expect(lumine.project.getPaths()).toEqual([folder]);
+    expect(newWindow).not.toHaveBeenCalled();
+    expect(detachedWindow).not.toHaveBeenCalled();
+  });
+
   for (const confirmation of ["plain click", "Enter"]) {
-    it(`opens the folder project in one new window on ${confirmation}`, async () => {
+    it(`opens Project Root in one new window on ${confirmation}`, async () => {
       selected = [folder];
       const host = await show();
       const result =
         confirmation === "Enter"
           ? await confirmWithEnter(host)
-          : (await clickChoice(host, "project-folder:new-window", {}, ".primary-text")).result;
+          : (await clickChoice(host, "project-folder", {}, ".primary-text")).result;
 
       expect(result.status).toBe("success");
-      expect(result.command).toBe("launcher:use-default-action");
+      expect(result.command).toBe("launcher:open-in-new-window");
       expect(newWindow).toHaveBeenCalledOnceWith(folder, {
         opener: "project-folder",
         pathKind: "directory",
         signal: result.signal,
       });
       expect(lumine.project.getPaths()).toEqual([]);
-      expect(detachedWindow).not.toHaveBeenCalled();
-      expect(lumine.shell.openPath).not.toHaveBeenCalled();
-      expect(host.isDestroyed()).toBe(true);
-    });
-
-    it(`switches the current project to the folder on ${confirmation}`, async () => {
-      lumine.project.setPaths([scratch]);
-      selected = [folder];
-      const host = await show();
-      const list = host.getModel();
-      let result;
-      if (confirmation === "Enter") {
-        lumine.commands.dispatch(list.getQueryEditor().getElement(), "core:move-down");
-        expect(list.getSelectedItem().id).toBe("project-folder:this-window");
-        result = await confirmWithEnter(host);
-      } else {
-        ({ result } = await clickChoice(host, "project-folder:this-window", {}, ".primary-text"));
-      }
-
-      expect(result.status).toBe("success");
-      expect(result.command).toBe("launcher:use-default-action");
-      expect(lumine.project.getPaths()).toEqual([folder]);
-      expect(newWindow).not.toHaveBeenCalled();
       expect(detachedWindow).not.toHaveBeenCalled();
       expect(lumine.shell.openPath).not.toHaveBeenCalled();
       expect(host.isDestroyed()).toBe(true);
@@ -459,16 +447,38 @@ describe("Open", () => {
     expect(host.isVisible()).toBe(true);
   });
 
-  it("uses Enter to confirm folder choices without modifier bindings for other destinations", async () => {
+  it("enables window shortcuts only for the selected folder opener's destinations", async () => {
     selected = [folder];
+    registerViewer({
+      pathKinds: ["directory"],
+      canOpen: () => true,
+      isDefaultEligible: () => false,
+    });
     const host = await show();
-    const target = host.getModel().getQueryEditor().getElement();
-    const [confirm] = lumine.keymaps.findKeyBindings({ target, keystrokes: "enter" });
-    expect(confirm.command).toBe("core:confirm");
-    for (const keystrokes of ["ctrl-enter", "cmd-enter", "shift-enter", "alt-enter"]) {
-      const bindings = lumine.keymaps.findKeyBindings({ target, keystrokes });
-      expect(bindings.some(({ command }) => command.startsWith("launcher:"))).toBe(false);
-    }
+    const list = host.getModel();
+    const target = list.getQueryEditor().getElement();
+    const commandFor = (keystrokes) =>
+      lumine.keymaps.findKeyBindings({ target, keystrokes })[0].command;
+    expect(commandFor("enter")).toBe("core:confirm");
+    const newKey = process.platform === "darwin" ? "cmd-enter" : "ctrl-enter";
+    expect(commandFor("alt-enter")).toBe("launcher:switch-project-in-this-window");
+    expect(
+      lumine.keymaps
+        .findKeyBindings({ target, keystrokes: newKey })
+        .some(({ command }) => command === "launcher:open-in-new-window"),
+    ).toBeFalse();
+    await list.selectItemById("launcher:spec-viewer");
+    const detached = commandFor("alt-enter");
+    const independent = commandFor(newKey);
+    expect(detached).toBe("launcher:open-in-detached-window");
+    expect(independent).toBe("launcher:open-in-new-window");
+    expect(lumine.commands.canDispatch(target, detached)).toBeTrue();
+    expect(lumine.commands.canDispatch(target, independent)).toBeTrue();
+    await list.selectItemById("open-external");
+    expect(lumine.commands.canDispatch(target, detached)).toBeFalse();
+    expect(lumine.commands.canDispatch(target, independent)).toBeFalse();
+    await list.setQuery("project root");
+    expect(commandFor("alt-enter")).toBe("launcher:switch-project-in-this-window");
   });
 
   for (const id of ["open-external", "open-external:show"]) {
@@ -513,7 +523,10 @@ describe("Open", () => {
       expect(click.defaultPrevented).toBe(true);
       expect(action).not.toHaveBeenCalled();
       expect(
-        lumine.commands.canDispatch(host.getModel().getElement(), "launcher:open-this-window"),
+        lumine.commands.canDispatch(
+          host.getModel().getElement(),
+          "launcher:switch-project-and-open",
+        ),
       ).toBe(false);
       expect(host.isVisible()).toBe(true);
       expect(host.getModel().getSelectedItem().id).toBe(id);
@@ -530,18 +543,20 @@ describe("Open", () => {
       const showInFolder = spyOn(external, "showInFolder").and.resolveTo("");
       const host = await show();
       const list = host.getModel();
-      await list.selectItemById(`opener:${id}`);
+      await list.selectItemById(id);
       const actions = list.getAvailableActions();
       expect(actions.map(({ command }) => command)).toEqual([
-        "launcher:use-default-action",
+        "launcher:run-action",
         "select-list:toggle-keep-open",
       ]);
       expect(actions[0].primary).toBe(true);
+      expect(actions[0].name).toBe(id === "open-external" ? "Open Externally" : "Show in Folder");
+      expect(actions[0].description).toBe(list.getSelectedItem().description);
       expect(actions[0].keystrokes).toContain("enter");
       const result = await confirmWithEnter(host);
 
       expect(result.status).toBe("success");
-      expect(result.command).toBe("launcher:use-default-action");
+      expect(result.command).toBe("launcher:run-action");
       const requested = id === "open-external" ? open : showInFolder;
       const other = id === "open-external" ? showInFolder : open;
       expect(requested).toHaveBeenCalledOnceWith(folder);
@@ -577,7 +592,7 @@ describe("Open", () => {
     expect(result.status).toBe("success");
     expect(newWindow).toHaveBeenCalledTimes(1);
     expect(dispatch.calls.first().args[0]).toBe(list.getElement());
-    expect(dispatch.calls.first().args[1]).toBe("launcher:open-new-window");
+    expect(dispatch.calls.first().args[1]).toBe("launcher:open-in-new-window");
     expect(host.isDestroyed()).toBe(true);
     const cancelledHost = await show();
     const destroyedRow = choiceRow(cancelledHost.getModel(), "launcher:spec-viewer");
@@ -603,7 +618,7 @@ describe("Open", () => {
     const { viewer, open } = registerViewer();
     lumine.project.setPaths([folder]);
     const host = await show();
-    const result = await host.getModel().runAction("launcher:open-this-window");
+    const result = await host.getModel().runAction("launcher:switch-project-and-open");
 
     expect(result.status).toBe("success");
     expect(lumine.project.getPaths()).toEqual([scratch]);
@@ -623,23 +638,43 @@ describe("Open", () => {
       const list = host.getModel();
       await list.selectItemById(id);
 
-      expect(actionNames(list)).toEqual([
-        "launcher:use-default-action",
-        "select-list:toggle-keep-open",
-      ]);
+      expect(actionNames(list)).toEqual(["launcher:run-action", "select-list:toggle-keep-open"]);
+      expect(list.getAvailableActions()[0].name).toBe(list.getSelectedItem().label);
       for (const command of [
-        "launcher:open-new-window",
-        "launcher:open-detached-window",
-        "launcher:open-this-window",
+        "launcher:open-in-new-window",
+        "launcher:open-in-detached-window",
+        "launcher:switch-project-and-open",
       ]) {
         expect((await list.runAction(command)).status).toBe("unavailable");
       }
       expect(action).not.toHaveBeenCalled();
       expect(newWindow).not.toHaveBeenCalled();
       expect(detachedWindow).not.toHaveBeenCalled();
-      expect((await list.runAction("launcher:use-default-action")).status).toBe("success");
+      expect((await list.runAction("launcher:run-action")).status).toBe("success");
       expect(action).toHaveBeenCalledOnceWith(file);
       expect(lumine.workspace.getPaneItems()).toEqual([]);
+    });
+  }
+
+  for (const [id, description] of [
+    ["open-external", "Open the file or folder with its default application."],
+    ["open-external:show", "Select the file or folder in the system file manager."],
+  ]) {
+    it(`shows the provider's name and description for ${id} in Actions`, async () => {
+      const host = await show();
+      const list = host.getModel();
+      await list.selectItemById(id);
+      const { label } = list.getSelectedItem();
+      await host.showActions();
+      const picker = lumine.workspace
+        .getModalPanels()
+        .find((panel) => panel.isVisible())
+        .getItem();
+      expect(picker.getSelectedItem().name).toBe(label);
+      expect(picker.getSelectedItem().description).toBe(description);
+      expect(picker.getElement().querySelector('[role="option"]').textContent).toContain(
+        description,
+      );
     });
   }
 
@@ -730,41 +765,27 @@ describe("Open", () => {
     }
   });
 
-  it("shows both folder destinations as searchable rows before the system actions", async () => {
+  it("lists a single searchable Project Root with the default badge", async () => {
     selected = [folder];
     const host = await show();
     const list = host.getModel();
-
     expect(list.getItems().map((item) => [list.getItemId(item), item.label])).toEqual([
-      ["project-folder:new-window", "Open Project in New Window"],
-      ["project-folder:this-window", "Switch Project in This Window"],
-      ["opener:open-external", "Open Externally"],
-      ["opener:open-external:show", "Show in Folder"],
+      ["project-folder", "Project Root"],
+      ["open-external", "Open Externally"],
+      ["open-external:show", "Show in Folder"],
     ]);
-    expect(list.getSelectedItem().id).toBe("project-folder:new-window");
-    const newWindowRow = choiceRow(list, "project-folder:new-window");
-    const thisWindowRow = choiceRow(list, "project-folder:this-window");
-    expect(newWindowRow.querySelector(".primary-text").textContent).toBe(
-      "Open Project in New Window",
-    );
-    expect(newWindowRow.querySelector(".badge").textContent).toBe("Default");
-    expect(thisWindowRow.querySelector(".primary-text").textContent).toBe(
-      "Switch Project in This Window",
-    );
-    expect(thisWindowRow.querySelector(".badge")).toBeNull();
-
-    await list.setQuery("this window");
-    expect(list.getFilteredItems().map(({ id }) => id)).toEqual(["project-folder:this-window"]);
-    expect(list.getSelectedItem().id).toBe("project-folder:this-window");
-    await list.setQuery("new window");
-    expect(list.getFilteredItems().map(({ id }) => id)).toEqual(["project-folder:new-window"]);
+    expect(list.getSelectedItem().id).toBe("project-folder");
+    const root = choiceRow(list, "project-folder");
+    expect(root.querySelector(".primary-text").textContent).toBe("Project Root");
+    expect(root.querySelector(".badge").textContent).toBe("Default");
+    await list.setQuery("root");
+    expect(list.getFilteredItems().map(({ id }) => id)).toEqual(["project-folder"]);
   });
 
-  for (const destination of ["new-window", "this-window"]) {
-    it(`shows only Enter for the folder's ${destination} default action`, async () => {
+  for (const command of ["launcher:open-in-new-window", "launcher:switch-project-in-this-window"]) {
+    it(`runs ${command} through the Project Root Actions menu`, async () => {
       selected = [folder];
       const host = await show();
-      await host.getModel().selectItemById(`project-folder:${destination}`);
       expect(await host.showActions()).toBe(true);
       const actions = lumine.workspace
         .getModalPanels()
@@ -772,65 +793,75 @@ describe("Open", () => {
         .getItem();
 
       expect(actions.getItems().map((action) => action.command)).toEqual([
-        "launcher:use-default-action",
+        "launcher:open-in-new-window",
+        "launcher:switch-project-in-this-window",
         "select-list:toggle-keep-open",
       ]);
       const action = actions.getSelectedItem();
-      expect(action.name).toBe("Use Default Action");
+      expect(action.name).toBe("Open in New Window");
       expect(action.primary).toBe(true);
       expect(action.keystrokes).toEqual(["enter"]);
       expect(action.commandKeystrokes).toEqual([]);
-      const hints = Array.from(
-        actions.getElement().querySelector('[role="option"]').querySelectorAll(".key-binding"),
-        (hint) => hint.textContent,
-      );
-      expect(hints).toEqual([process.platform === "darwin" ? "⏎" : "Enter"]);
-
-      await actions.confirmSelection();
-      if (destination === "new-window") {
+      expect(actions.getItems()[1].name).toBe("Switch Project in This Window");
+      expect(actions.getItems()[1].keystrokes).toEqual(["alt-enter"]);
+      const target = actions.getQueryEditor().getElement();
+      const altKey = command === "launcher:switch-project-in-this-window";
+      const event = new KeyboardEvent("keydown", { key: "Enter", altKey, cancelable: true });
+      expect(
+        lumine.keymaps.dispatchKeystroke(altKey ? "alt-enter" : "enter", target, event),
+      ).toBeTrue();
+      await conditionPromise(() => host.isDestroyed());
+      if (command === "launcher:open-in-new-window") {
         expect(newWindow).toHaveBeenCalledTimes(1);
         expect(lumine.project.getPaths()).toEqual([]);
       } else {
         expect(newWindow).not.toHaveBeenCalled();
         expect(lumine.project.getPaths()).toEqual([folder]);
       }
+      expect(detachedWindow).not.toHaveBeenCalled();
     });
   }
 
-  it("keeps folder destination identities separate from registered opener IDs", async () => {
-    selected = [folder];
-    const open = jasmine.createSpy("custom folder opener").and.returnValue("");
-    const id = "project-folder:this-window";
-    leases.add(
-      lumine.workspace.addPathOpener({
-        id,
-        label: "Custom Folder Opener",
-        pathKinds: ["directory"],
-        destinations: ["current"],
+  for (const kind of ["file", "directory"]) {
+    it(`offers each ${kind} viewer destination once and opens locally by default`, async () => {
+      const target = kind === "file" ? file : folder;
+      selected = [target];
+      const { viewer, open } = registerViewer({
+        pathKinds: [kind],
         canOpen: () => true,
         isDefaultEligible: () => false,
-        open,
-      }),
-    );
-    const host = await show();
-    await host.getModel().selectItemById(`opener:${id}`);
-    const result = await confirmWithEnter(host);
-
-    expect(result.status).toBe("success");
-    expect(open).toHaveBeenCalledTimes(1);
-    const [openedPath, { opener }] = open.calls.mostRecent().args;
-    expect(openedPath).toBe(folder);
-    expect(opener).toBe(id);
-    expect(lumine.project.getPaths()).toEqual([]);
-    expect(newWindow).not.toHaveBeenCalled();
-  });
+      });
+      const pane = lumine.workspace.getCenter().getActivePane();
+      const host = await show();
+      const list = host.getModel();
+      await list.selectItemById("launcher:spec-viewer");
+      const actions = list
+        .getAvailableActions()
+        .filter(({ command }) => command.startsWith("launcher:"));
+      expect(actions.map(({ name }) => name)).toEqual([
+        "Open in Current Window",
+        "Open in Detached Window",
+        "Open in New Window",
+        ...(kind === "file" ? ["Switch Project and Open"] : []),
+      ]);
+      expect(actions.filter(({ primary }) => primary)).toEqual([actions[0]]);
+      const result = await confirmWithEnter(host);
+      expect(result.status).toBe("success");
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open.calls.first().args[0]).toBe(target);
+      expect(pane.getActiveItem()).toBe(viewer);
+      expect(lumine.project.getPaths()).toEqual([]);
+      expect(newWindow).not.toHaveBeenCalled();
+      expect(detachedWindow).not.toHaveBeenCalled();
+    });
+  }
 
   it("keeps the existing project when the folder switch is cancelled", async () => {
     lumine.project.setPaths([scratch]);
     selected = [folder];
     const confirmClose = spyOn(lumine.workspace, "confirmClose").and.resolveTo(false);
     const host = await show();
-    await clickChoice(host, "project-folder:this-window");
+    await host.getModel().runAction("launcher:switch-project-in-this-window");
 
     expect(confirmClose).toHaveBeenCalledTimes(1);
     expect(lumine.project.getPaths()).toEqual([scratch]);
@@ -852,7 +883,10 @@ describe("Open", () => {
     const list = host.getModel();
     await list.selectItemById("text-editor");
     const execute = spyOn(main, "execute").and.resolveTo();
-    await lumine.commands.dispatch(list.getQueryEditor().getElement(), "launcher:open-new-window");
+    await lumine.commands.dispatch(
+      list.getQueryEditor().getElement(),
+      "launcher:open-in-new-window",
+    );
     await flushMicrotasks();
 
     expect(execute).toHaveBeenCalledTimes(1);
@@ -865,8 +899,8 @@ describe("Open", () => {
     const input = host.getModel().getQueryEditor().getElement();
     for (const [keystrokes, command] of [
       ["enter", "core:confirm"],
-      [process.platform === "darwin" ? "cmd-enter" : "ctrl-enter", "launcher:open-new-window"],
-      ["alt-enter", "launcher:open-detached-window"],
+      [process.platform === "darwin" ? "cmd-enter" : "ctrl-enter", "launcher:open-in-new-window"],
+      ["alt-enter", "launcher:open-in-detached-window"],
     ]) {
       const matches = lumine.keymaps.findKeyBindings({ target: input, keystrokes });
       expect(matches[0]?.command).toBe(command);
@@ -876,7 +910,7 @@ describe("Open", () => {
       .getAvailableActions()
       .filter((action) => action.primary);
     expect(primary.length).toBe(1);
-    expect(primary[0].command).toBe("launcher:use-default-action");
+    expect(primary[0].command).toBe("launcher:open-in-current-window");
     expect(primary[0].keystrokes).toContain("enter");
   });
 
@@ -884,7 +918,7 @@ describe("Open", () => {
     const editor = await lumine.workspace.open(otherFile, { opener: "text-editor" });
     const host = await main.openResource({ target: editor.getElement() });
     const open = spyOn(lumine.workspace, "open").and.callThrough();
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:open-in-current-window");
 
     expect(open.calls.mostRecent().args[0]).toBe(otherFile);
   });
@@ -914,7 +948,7 @@ describe("Open", () => {
         .getItems()
         .map(({ id }) => id),
     ).toEqual(["text-editor", "open-external", "open-external:show"]);
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:open-in-current-window");
     expect(choose).toHaveBeenCalledOnceWith({ title: "Open", properties: ["openFile"] });
     expect(pane.getItems().some((item) => item.getPath?.() === otherFile)).toBe(true);
     expect(another.getItems()).toEqual([]);
@@ -941,7 +975,7 @@ describe("Open", () => {
       target: lumine.workspace.getElement(),
       detail: { path: file, pane: original, initialLine: 0, initialColumn: 3 },
     });
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:open-in-current-window");
 
     const editor = original.getItems().find((item) => item.getPath?.() === file);
     expect(editor.getCursorBufferPosition().toArray()).toEqual([0, 3]);
@@ -953,7 +987,7 @@ describe("Open", () => {
     const uri = pathToFileURL(file);
     uri.hash = "nameddest=GROUP";
     const host = await main.open({ target: row, detail: { path: uri.href } });
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:open-in-current-window");
 
     expect(open.calls.mostRecent().args[0]).toBe(file);
     expect(open.calls.mostRecent().args[1].uriFragment).toBe("#nameddest=GROUP");
@@ -964,7 +998,7 @@ describe("Open", () => {
       target: row,
       detail: { path: file, initialLine: 12, initialColumn: 3, uriFragment: "#nameddest=GROUP" },
     });
-    await host.getModel().runAction("launcher:open-new-window");
+    await host.getModel().runAction("launcher:open-in-new-window");
 
     expect(newWindow.calls.mostRecent().args[1]).toEqual(
       jasmine.objectContaining({
@@ -1000,13 +1034,12 @@ describe("Open", () => {
     });
     const list = host.getModel();
     expect(list.getItems().map((item) => list.getItemId(item))).toEqual([
-      "project-folder:new-window",
-      "project-folder:this-window",
-      "opener:open-external",
-      "opener:open-external:show",
+      "project-folder",
+      "open-external",
+      "open-external:show",
     ]);
-    expect(list.getSelectedItem().id).toBe("project-folder:new-window");
-    await list.runAction("launcher:use-default-action");
+    expect(list.getSelectedItem().id).toBe("project-folder");
+    await list.runAction("launcher:open-in-new-window");
 
     expect(lumine.application.openWindow).toHaveBeenCalledOnceWith({
       pathsToOpen: [folder, secondFolder],
@@ -1029,10 +1062,11 @@ describe("Open", () => {
       const host = await main.open(target);
       const list = host.getModel();
       expect(list.getItems().map((item) => list.getItemId(item))).toEqual([
-        "project-folder:new-window",
-        "opener:open-external",
-        "opener:open-external:show",
+        "project-folder",
+        "open-external",
+        "open-external:show",
       ]);
+      expect(actionNames(list)).not.toContain("launcher:switch-project-in-this-window");
       const context = main.pickers.get(host.window).context;
 
       await expectAsync(
@@ -1050,13 +1084,14 @@ describe("Open", () => {
     fs.mkdirSync(secondFolder);
     const target = { target: row, detail: { project: { paths: [folder, secondFolder] } } };
     let host = await main.open(target);
-    await host.getModel().selectItemById("project-folder:this-window");
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:switch-project-in-this-window");
+
     expect(lumine.project.getPaths()).toEqual([folder, secondFolder]);
 
     host = await main.open(target);
-    await host.getModel().selectItemById("opener:open-external:show");
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().selectItemById("open-external:show");
+    await host.getModel().runAction("launcher:run-action");
+
     await conditionPromise(() => main.operations.size === 0, "both project roots revealed");
     expect(lumine.shell.showItemInFolder.calls.allArgs()).toEqual([[folder], [secondFolder]]);
     expect(lumine.application.openWindow).not.toHaveBeenCalled();
@@ -1151,7 +1186,7 @@ describe("Open", () => {
       .getModalPanels()
       .find((panel) => panel.isVisible())
       .getItem();
-    await actions.selectItemById("launcher:use-default-action");
+    await actions.selectItemById("launcher:open-in-current-window");
     await expectAsync(actions.confirmSelection()).toBeRejectedWithError(
       "The viewer failed to open",
     );
@@ -1184,7 +1219,7 @@ describe("Open", () => {
     first.dispose();
     const host = await show();
     const open = spyOn(lumine.workspace, "open").and.callThrough();
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:open-in-current-window");
 
     expect(open.calls.mostRecent().args[0]).toBe(otherFile);
   });
@@ -1198,7 +1233,7 @@ describe("Open", () => {
     oldLease.dispose();
     const host = await show();
     const open = spyOn(lumine.workspace, "open").and.callThrough();
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:open-in-current-window");
 
     expect(open.calls.mostRecent().args[0]).toBe(otherFile);
   });
@@ -1263,7 +1298,7 @@ describe("Open", () => {
     lookups[0]({ isFile: () => true, isDirectory: () => false });
     expect(await first).toBeUndefined();
     const open = spyOn(lumine.workspace, "open").and.callThrough();
-    await host.getModel().runAction("launcher:use-default-action");
+    await host.getModel().runAction("launcher:open-in-current-window");
 
     expect(open.calls.mostRecent().args[0]).toBe(otherFile);
     expect(main.requests.size).toBe(0);
@@ -1300,7 +1335,7 @@ describe("Open", () => {
       });
       const open = spyOn(lumine.workspace, "open").and.callThrough();
       const host = await show();
-      const action = host.getModel().runAction("launcher:use-default-action");
+      const action = host.getModel().runAction("launcher:open-in-current-window");
       const options = await began;
       if (retirement === "deactivation") await lumine.packages.deactivatePackage("launcher");
       else host.cancel();
@@ -1317,7 +1352,7 @@ describe("Open", () => {
     });
   }
 
-  it("cancels a delayed selected viewer when Open in This Window keeps the current project", async () => {
+  it("cancels a delayed selected viewer when Switch Project and Open keeps the current project", async () => {
     lumine.project.setPaths([scratch]);
     const setState = spyOn(lumine.project, "setState").and.resolveTo(false);
     let release, started;
@@ -1333,7 +1368,7 @@ describe("Open", () => {
     const open = spyOn(lumine.workspace, "open").and.callThrough();
     const host = await show();
     await host.getModel().selectItemById("launcher:spec-viewer");
-    const action = host.getModel().runAction("launcher:open-this-window");
+    const action = host.getModel().runAction("launcher:switch-project-and-open");
     const options = await began;
     host.cancel();
     const result = await action;
@@ -1357,7 +1392,7 @@ describe("Open", () => {
     window.show.and.returnValues(new Promise((resolve) => (release = resolve)), Promise.resolve());
     const execute = spyOn(main, "execute").and.callThrough();
     const host = await show();
-    const action = host.getModel().runAction("launcher:open-detached-window");
+    const action = host.getModel().runAction("launcher:open-in-detached-window");
     await conditionPromise(() => window.show.calls.count() === 1);
     host.cancel();
 
@@ -1378,7 +1413,7 @@ describe("Open", () => {
     const host = await show();
     const list = host.getModel();
     const open = spyOn(lumine.workspace, "open").and.callThrough();
-    const action = list.runAction("launcher:open-detached-window");
+    const action = list.runAction("launcher:open-in-detached-window");
     await conditionPromise(() => detachedWindow.calls.count() === 1);
     host.cancel();
     expect((await action).status).toBe("aborted");
@@ -1398,7 +1433,7 @@ describe("Open", () => {
     const host = await show();
     available = false;
     await expectAsync(
-      host.getModel().runAction("launcher:open-detached-window"),
+      host.getModel().runAction("launcher:open-in-detached-window"),
     ).toBeRejectedWithError("The selected opener is no longer available.");
     expect(detachedWindow).not.toHaveBeenCalled();
     expect(newWindow).not.toHaveBeenCalled();
@@ -1452,10 +1487,10 @@ describe("Open", () => {
       expect(choice.label).toBe("Document Viewer");
       expect(choice.isDefault).toBe(true);
       expect(choiceRow(list, viewerId).querySelector(".badge").textContent).toBe("Default");
-      expect(openerActionNames(list)).toEqual(["launcher:use-default-action"]);
+      expect(openerActionNames(list)).toEqual(["launcher:open-in-current-window"]);
       other.activate();
 
-      const result = await list.runAction("launcher:use-default-action");
+      const result = await list.runAction("launcher:open-in-current-window");
 
       expect(result.status).toBe("success");
       expect(override).toHaveBeenCalledOnceWith(file, {
@@ -1485,14 +1520,14 @@ describe("Open", () => {
       const override = jasmine.createSpy("request opening").and.resolveTo(null);
       let host = await openWith([overrideFor(override)]);
       await host.getModel().selectItemById("text-editor");
-      await host.getModel().runAction("launcher:use-default-action");
+      await host.getModel().runAction("launcher:open-in-current-window");
       expect(lumine.workspace.getPaneItems().some((item) => item.getPath?.() === file)).toBe(true);
       expect(override).not.toHaveBeenCalled();
       expect(open).not.toHaveBeenCalled();
 
       host = await service.open({ path: file });
       await host.getModel().selectItemById(viewerId);
-      await host.getModel().runAction("launcher:use-default-action");
+      await host.getModel().runAction("launcher:open-in-current-window");
 
       expect(open).toHaveBeenCalledTimes(1);
       expect(lumine.workspace.paneForItem(viewer)).toBeDefined();
@@ -1516,8 +1551,8 @@ describe("Open", () => {
       release(stat);
       const host = await pending;
 
-      expect(openerActionNames(host.getModel())).toEqual(["launcher:use-default-action"]);
-      await host.getModel().runAction("launcher:use-default-action");
+      expect(openerActionNames(host.getModel())).toEqual(["launcher:open-in-current-window"]);
+      await host.getModel().runAction("launcher:open-in-current-window");
 
       expect(override).toHaveBeenCalledTimes(1);
       expect(replacement).not.toHaveBeenCalled();
@@ -1531,9 +1566,9 @@ describe("Open", () => {
       ]);
       const list = host.getModel();
       expect(openerActionNames(list)).toEqual([
-        "launcher:use-default-action",
-        "launcher:open-detached-window",
-        "launcher:open-this-window",
+        "launcher:open-in-current-window",
+        "launcher:open-in-detached-window",
+        "launcher:switch-project-and-open",
       ]);
       const context = main.pickers.get(host.window).context;
       const workspaceOpen = spyOn(lumine.workspace, "open").and.callThrough();
@@ -1555,8 +1590,8 @@ describe("Open", () => {
         overrideFor(override, ["current", "detached-window", "this-window"]),
       ]);
 
-      expect(openerActionNames(host.getModel())).toEqual(["launcher:use-default-action"]);
-      await host.getModel().runAction("launcher:use-default-action");
+      expect(openerActionNames(host.getModel())).toEqual(["launcher:open-in-current-window"]);
+      await host.getModel().runAction("launcher:open-in-current-window");
       expect(override).toHaveBeenCalledTimes(1);
       expect(detachedWindow).not.toHaveBeenCalled();
     });
@@ -1573,7 +1608,7 @@ describe("Open", () => {
           .getItems()
           .some(({ id }) => id === "launcher:unregistered"),
       ).toBe(false);
-      await host.getModel().runAction("launcher:use-default-action");
+      await host.getModel().runAction("launcher:open-in-current-window");
       expect(override).not.toHaveBeenCalled();
       expect(lumine.workspace.getActiveTextEditor().getPath()).toBe(file);
     });
@@ -1589,7 +1624,7 @@ describe("Open", () => {
       };
       const host = await openWith([overrideFor(override, ["detached-window"])]);
       try {
-        await host.getModel().runAction("launcher:use-default-action");
+        await host.getModel().runAction("launcher:open-in-detached-window");
         expect(window.destroy).not.toHaveBeenCalled();
         expect(window.show).toHaveBeenCalledTimes(1);
         expect(window.focus).not.toHaveBeenCalled();
@@ -1608,7 +1643,7 @@ describe("Open", () => {
       const host = await openWith([
         overrideFor((_uri, options) => lumine.workspace.open(viewer, options), ["detached-window"]),
       ]);
-      await host.getModel().runAction("launcher:use-default-action");
+      await host.getModel().runAction("launcher:open-in-detached-window");
       expect(pane.getActiveItem()).toBe(draft);
       expect(window.show).toHaveBeenCalledTimes(1);
       expect(window.focus).not.toHaveBeenCalled();
@@ -1626,10 +1661,10 @@ describe("Open", () => {
           return lumine.workspace.open(viewer, options);
         });
       const host = await openWith([overrideFor(override, ["detached-window"])], { pane: source });
-      expect(openerActionNames(host.getModel())).toEqual(["launcher:use-default-action"]);
+      expect(openerActionNames(host.getModel())).toEqual(["launcher:open-in-detached-window"]);
 
       const result = await confirmWithEnter(host);
-      expect(result.command).toBe("launcher:use-default-action");
+      expect(result.command).toBe("launcher:open-in-detached-window");
 
       expect(override).toHaveBeenCalledOnceWith(file, {
         opener: viewerId,
@@ -1659,7 +1694,7 @@ describe("Open", () => {
         });
       const host = await openWith([overrideFor(override, ["detached-window"])]);
       const execute = spyOn(main, "execute").and.callThrough();
-      const action = host.getModel().runAction("launcher:use-default-action");
+      const action = host.getModel().runAction("launcher:open-in-detached-window");
       const { pane, signal } = await began.promise;
       const window = pane.getContainer().getWindow();
       const execution = execute.calls.mostRecent().returnValue;
@@ -1700,9 +1735,9 @@ describe("Open", () => {
         .and.callFake((uri, options) => lumine.workspace.open(viewer, options));
       const host = await openWith([overrideFor(override, ["this-window"])]);
 
-      expect(openerActionNames(host.getModel())).toEqual(["launcher:use-default-action"]);
+      expect(openerActionNames(host.getModel())).toEqual(["launcher:switch-project-and-open"]);
       const result = await confirmWithEnter(host);
-      expect(result.command).toBe("launcher:use-default-action");
+      expect(result.command).toBe("launcher:switch-project-and-open");
 
       expect(setState).toHaveBeenCalledOnceWith([scratch]);
       expect(override).toHaveBeenCalledOnceWith(file, {
@@ -1724,7 +1759,7 @@ describe("Open", () => {
       const workspaceOpen = spyOn(lumine.workspace, "open").and.callThrough();
 
       await expectAsync(
-        host.getModel().runAction("launcher:use-default-action"),
+        host.getModel().runAction("launcher:open-in-current-window"),
       ).toBeRejectedWithError("Viewer failed");
 
       expect(host.isDestroyed()).toBe(false);
@@ -1740,7 +1775,7 @@ describe("Open", () => {
         const host = await openWith([overrideFor(override)]);
         const workspaceOpen = spyOn(lumine.workspace, "open").and.callThrough();
 
-        await host.getModel().runAction("launcher:use-default-action");
+        await host.getModel().runAction("launcher:open-in-current-window");
 
         expect(override).toHaveBeenCalledTimes(1);
         expect(workspaceOpen).not.toHaveBeenCalled();
@@ -1755,7 +1790,7 @@ describe("Open", () => {
       lease.dispose();
 
       await expectAsync(
-        host.getModel().runAction("launcher:use-default-action"),
+        host.getModel().runAction("launcher:open-in-current-window"),
       ).toBeRejectedWithError("The selected opener is no longer available.");
 
       expect(override).not.toHaveBeenCalled();
@@ -1777,7 +1812,7 @@ describe("Open", () => {
           });
         const host = await openWith([overrideFor(override)]);
         const execute = spyOn(main, "execute").and.callThrough();
-        const action = host.getModel().runAction("launcher:use-default-action");
+        const action = host.getModel().runAction("launcher:open-in-current-window");
         const options = await began;
         if (retirement === "deactivation") await lumine.packages.deactivatePackage("launcher");
         else host.cancel();
@@ -1804,7 +1839,7 @@ describe("Open", () => {
       detachedWindow.and.returnValue(new Promise((resolve) => (release = resolve)));
       const override = jasmine.createSpy("retired request opening").and.resolveTo(null);
       const host = await openWith([overrideFor(override, ["detached-window"])], { pane: source });
-      const action = host.getModel().runAction("launcher:use-default-action");
+      const action = host.getModel().runAction("launcher:open-in-detached-window");
       await conditionPromise(() => detachedWindow.calls.count() === 1);
       lease.dispose();
       release(window);

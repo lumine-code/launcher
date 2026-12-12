@@ -27,13 +27,14 @@ Commands available in `lumine-workspace`:
 - `launcher:open`: choose a resource and how to open it,
 - `launcher:open-resource`: choose how to open the selected resource, or choose a file from an empty center pane.
 
-Use `launcher:use-default-action` to confirm the selected opening choice. The Actions menu shows it as **Use Default Action** with Enter.
+Commands available in `.launcher-open .select-list` depend on the selected opener:
 
-File openers may also offer these window commands.
-
-- `launcher:open-new-window`: use the selected opener in a new project window,
-- `launcher:open-detached-window`: use the selected opener in a detached editor window,
-- `launcher:open-this-window`: switch the current window to the file's parent project and open the file.
+- `launcher:open-in-current-window`: open in the original pane or reuse an existing tab,
+- `launcher:open-in-detached-window`: open in another editor window sharing the workspace,
+- `launcher:open-in-new-window`: open in an independent project window,
+- `launcher:switch-project-in-this-window`: switch to the selected project and restore its session,
+- `launcher:switch-project-and-open`: switch to the file's parent folder and open the file,
+- `launcher:run-action`: run the selected operation, such as Open Externally or Show in Folder.
 
 Commands available in `.launcher-new .select-list`:
 
@@ -47,7 +48,9 @@ Choose Open File… from File or Open… from an empty center pane to select a f
 
 The system file dialog starts at the first project root. Without a project root, it uses the system's default location.
 
-The picker marks the default choice. For a folder or saved project, choose **Open Project in New Window** or **Switch Project in This Window** directly from the list and confirm with Enter. Switching projects restores the saved session when available. The current-window choice is available when the window already runs with every requested Dev or Safe mode.
+The **Default** badge identifies the preferred opener. Click a viewer to open the resource in the current window. Its **Actions** menu also offers **Open in Detached Window** to share the workspace and **Open in New Window** to start an independent project window.
+
+For a folder or saved project, click **Project Root** to open it in a new window. To replace the current project instead, choose **Switch Project in This Window** from its **Actions** menu. This restores the saved session when available and requires the current window to already run with every requested Dev or Safe mode. Folder viewers have their own actions and leave the original project unchanged.
 
 Packages can request either picker through the launcher service. Capture the initiating pane before asynchronous work. Explicit opening accepts a local path or file URL, zero-based cursor positions, and a URI fragment for viewer destinations. Project requests preserve their complete folder set and launch modes; see the service contract for the request shape.
 
