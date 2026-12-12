@@ -135,6 +135,10 @@ describe("Launcher New", () => {
 
       expect(main.pickers.get(host.window).context.path).toBe(__filename);
       expect(main.pickers.get(host.window).context.pane).toBe(pane);
+      const list = host.getModel();
+      expect(list.getPlaceholderText()).toBe("");
+      await list.setQuery("text");
+      expect(list.getInfoMessage()).toBe(path.basename(__filename));
       expect(pane.getActiveItem()).toBe(active);
     } finally {
       tab.remove();
@@ -163,6 +167,7 @@ describe("Launcher New", () => {
     const pane = context().pane;
     const host = await main.create(event());
     const list = host.getModel();
+    expect(list.getPlaceholderText()).toBe("");
     await list.selectItemById("text-editor");
     await list.runAction("select-list:toggle-keep-open");
 
