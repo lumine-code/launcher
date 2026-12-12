@@ -1,9 +1,9 @@
 {
   "title": "launcher",
   "description": "Choose how to open a Markdown file, with the default editor identified.",
-  "recordedOn": "2026-11-05",
-  "sourceRevision": "234ef2be6cfe9103768a6c1b0dc1cd12ee918768",
-  "themeSourceRevision": "6e7e9f93cc5b0612b4631e06d0b80e5ca88a7302",
+  "recordedOn": "2026-12-12",
+  "sourceRevision": "b3cf22480645815bcc08ac59756968820bc0047e",
+  "themeSourceRevision": "a050e4890a28ed204f80fabc5d27c080026b0302",
   "mode": "normal",
   "fontSettings": "default",
   "scenario": "demo.js",
@@ -11,8 +11,8 @@
   "environment": {
     "platform": "win32",
     "arch": "x64",
-    "electron": "45.2.3",
-    "chrome": "156.0.8078.80",
+    "electron": "45.7.0",
+    "chrome": "156.0.8078.129",
     "devicePixelRatio": 1,
     "locale": "en-GB",
     "fontFamily": "Fira Code, Menlo, DejaVu Sans Mono, Consolas, monospace",
@@ -21,50 +21,300 @@
   },
   "viewport": { "width": 1100, "height": 620 },
   "cornerRadius": 10,
-  "privacy": { "version": 1, "location": "neutral", "textChecked": true },
+  "privacy": { "version": 1, "location": "local-scratch", "textChecked": true },
   "sources": {
     "editor": {
-      "revision": "55e7d15c5f86ea3ff86c21a599f40b4a753e71fd",
+      "revision": "46938c615edd8acb790d22e5816be4bf08f11070",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "package": {
-      "revision": "234ef2be6cfe9103768a6c1b0dc1cd12ee918768",
+      "revision": "b3cf22480645815bcc08ac59756968820bc0047e",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "launcher": {
-      "revision": "234ef2be6cfe9103768a6c1b0dc1cd12ee918768",
+      "revision": "b3cf22480645815bcc08ac59756968820bc0047e",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "about": {
+      "revision": "316235b71ca9b38213852b27425ec9f61b28d67a",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "background-tips": {
+      "revision": "6151f23da3838d90c22918f703a007e96450edbe",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "breadcrumbs": {
+      "revision": "301b2d4a602a677bf224089152c30595806e2432",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "command-palette": {
+      "revision": "3bc2bd069377f6d125169d93708c1f1dd6039edc",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "deprecation-cop": {
+      "revision": "233740f0b2e4276605371d9b9cba4ddb3405b609",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "dev-live-reload": {
+      "revision": "922c79fcef755641279b6cf0ceae8f481c18e253",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "encoding-selector": {
+      "revision": "bfe5dce70234a947c182297557e95c613ed8df9e",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "git-chunk": {
+      "revision": "de14e20e1d1ab475aae1c355e92c6b741d1146e5",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "go-to-line": {
+      "revision": "e795f84c591cfed651f11e1277cc2e1c724ae297",
+      "dirty": true,
+      "workingTreeHash": "2776850a4bca9e884047b09472dda64d2cde5ed1a84c83d1150601f57471aaf3"
+    },
+    "grammar-selector": {
+      "revision": "a56db302b8ff756d047e6f769388161b9d1c5be3",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "graviss": {
-      "revision": "f18ad06bf42e627cc948eb3b42f9d41c31fe762e",
+      "revision": "e2572c7df77205ed02230ece0a6689ad9338a70c",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "incompatible-packages": {
+      "revision": "e35e3cdb867ec87e4fa2f3a1fed9641f52bfedb3",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "jupyter-view": {
-      "revision": "dbe3f58d21dec362f647c902ec02f7473873ae41",
+      "revision": "723bda2270dae6d1b2ec655866b129e1a7d61061",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "keybinding-resolver": {
+      "revision": "7699a6a0e8a2277ee6c7b6138f2203f3f6992931",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-c": {
+      "revision": "6f0563e85631b73aa4ccd679c3a84dc45710cb8d",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-css": {
+      "revision": "677394010d3ed573629187701f5f0040b8e86cd6",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-csv": {
+      "revision": "6a7adae94c4fbb3017d72b6722fa25082b787f16",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-diff": {
+      "revision": "e4d1756386b6f1d0e9a614d534c486c2707970e6",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "language-gfm": {
-      "revision": "dbdfa0d7eb55a25a9cd6e4b7f8b388bc5d99dc6f",
+      "revision": "7a23df1d8db6aff64f1c314afc1eada1298240d8",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-git": {
+      "revision": "036b222f1da9528d8a1e160e2d9672c64aaefb04",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-html": {
+      "revision": "c871d0b089ba326abea0f6f5a00a6b2470cd72e3",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-hyperlink": {
+      "revision": "24a828f85616dc640f5998dcac220290fc1bf9ec",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-ipython": {
+      "revision": "c8892a055ce0274272dfa63fd532570d3e0011dc",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-javascript": {
+      "revision": "ed002414ab582e492935ac43cadfdf452b89ccae",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-json": {
+      "revision": "da98611d5a6f14a82d112c6ea0fbe7c92a54524c",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-log": {
+      "revision": "37468480059884bd5c2be7bbf7085e3fabe06927",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-powershell": {
+      "revision": "66f2bcd8b08dcfcf729a8481f8f8ba6acb0c5b77",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-python": {
+      "revision": "6117512b35d59a3aa1cee2096b3f9eb596e84cce",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-regex": {
+      "revision": "48f47f41c4cb898f25cf828604b493a0d7dd56fd",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-shellscript": {
+      "revision": "d966104ec92a468df85f84e032bfe0c34c9389c3",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-source": {
+      "revision": "060f5849cd614f2a53702a3a110a08acb8af4177",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-sql": {
+      "revision": "3e9ea4134bbac2477983c6d516ce357186ea472a",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-text": {
+      "revision": "b0489ac08b1921fedda5a8d8b54023087865ad83",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-todo": {
+      "revision": "99ced304a2d3b8d07938f066dcc79e232c4daab2",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-toml": {
+      "revision": "a9847f2fe3faf1a9c864273d76f6c2f7ae8b4072",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-typescript": {
+      "revision": "4f0c81b728cc9f7c1b4d52797a75ba4662ffc097",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-xml": {
+      "revision": "c576a71f497cea317f494dea8751eabafd89e5f4",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-yaml": {
+      "revision": "bec7ac1f35a9a856747800aaa9eae777469ebf6c",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "line-ending": {
+      "revision": "b47a8b62631d9b57a5e55f9387e2e8ce4203662f",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "lumine-updater": {
+      "revision": "5e1c5cfd6b9dbf285e6eb677c4c428c9e91b197f",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "markdown-preview": {
-      "revision": "1d783a893b7467175c95affca3af99f74b4bd72f",
+      "revision": "92fe29ec1a82023f95553c3a2a6f9c79d2d393f5",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "metadata": {
+      "revision": "c84a3de3c645fd16b0dcbfd8d153c6ff55c5099c",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "notifications": {
+      "revision": "65181203280a010ba0124e95b0cb47d66ef0777b",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "one-theme": {
-      "revision": "6e7e9f93cc5b0612b4631e06d0b80e5ca88a7302",
+      "revision": "a050e4890a28ed204f80fabc5d27c080026b0302",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "search-panel": {
+      "revision": "99013fc2efea6a7942e4fdfdae576cb674ee139d",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "settings-view": {
+      "revision": "d80fe55332a8062856f8f9c4884554ff6ca32b0a",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "snippets": {
+      "revision": "c9cd0e7386972893c3adb8770461c62272791482",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "status-bar": {
+      "revision": "43de334ee1f57151fc78c04cefe602cd0686f5b0",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "styleguide": {
+      "revision": "50edfc55a15c207e2fbc8985c6205acd2a7c51d5",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "tabs": {
+      "revision": "07109ed8db2a36ad32a6cda5a543df231d69ce41",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "terminal": {
-      "revision": "13258a9e069adb06f6291855a90ecd12d53e18d7",
+      "revision": "ea1b52933876f5950922cca5a8c1482b4c001c52",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "timecop": {
+      "revision": "20f1516f31d5112f4638c6c031d2efb1a631fbdb",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "title-bar": {
+      "revision": "ff1995c367f85d4dd8990021c07b3ed8d8f4f50e",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "tree-view": {
+      "revision": "530e8b1a045ab374522b998d61abac0f4009f0c0",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "whitespace": {
+      "revision": "cec36cd10656e2b2e71ff7ecb70abae6f405e8f9",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "window-title": {
+      "revision": "9b8377bc739c3cd3486ce9cb72003ada6ac36b76",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
@@ -81,14 +331,14 @@
       "label": "Choose how to open a Markdown file, with the default editor identified.",
       "width": 1100,
       "height": 620,
-      "sha256": "30943dd825fe4de0b742acdb5b1220c4f0933f3285f98180b0c4b24af065abfd"
+      "sha256": "16fc0dc93c3c8181dc2ffed82b55660d98f74afc3df4f0460d6ab96d492ce0b4"
     },
     {
       "file": "demo-new.png",
       "label": "Create text, notebook, terminal, or Graviss content in the editor area.",
       "width": 1100,
       "height": 620,
-      "sha256": "7f3f08836bef0f548f563b6b1ba715f7942c2e93e70f88c60205f09d6b36a747"
+      "sha256": "7afa0f04987e9b23c10f58f0b552ed388f5b497d4c04fdcaf7d593796c06131d"
     }
   ]
 }
