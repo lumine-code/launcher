@@ -1,3 +1,6 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const { isDeepStrictEqual } = require("node:util");
 const path = require("node:path");
 const { CompositeDisposable } = require("lumine");
 
@@ -21,27 +24,35 @@ describe("Launcher operation boundaries", () => {
     await lumine.packages.unloadPackage("launcher");
   });
 
-  it("registers commands and exchanges providers without loading opening or creation code", () => {
-    const create = jasmine.createSpy("create");
+  it("registers commands and exchanges providers without loading opening or creation code", (t) => {
+    const create = t.mock.fn();
     leases.add(main.consumeLauncher({ id: "cold-provider", label: "Cold Provider", create }));
     const service = main.provideLauncher();
-    expect(typeof service.open).toBe("function");
-    expect(typeof service.create).toBe("function");
-    expect(main.providers.choices()).toContain({ id: "cold-provider", label: "Cold Provider" });
+    assert.equal(typeof service.open, "function");
+    assert.equal(typeof service.create, "function");
+    assert.ok(
+      ((items, expected) => items.some((item) => isDeepStrictEqual(item, expected)))(
+        main.providers.choices(),
+        { id: "cold-provider", label: "Cold Provider" },
+      ),
+    );
     for (const command of ["launcher:open", "launcher:new"])
-      expect(lumine.commands.canDispatch(lumine.workspace.getElement(), command)).toBe(true);
-    expect(create).not.toHaveBeenCalled();
+      assert.equal(lumine.commands.canDispatch(lumine.workspace.getElement(), command), true);
+    assert.equal(create.mock.callCount(), 0);
     for (const name of ["opening", "path-context", "path-opening", "creation"])
-      expect(loaded(name)).withContext(name).toBe(false);
+      assert.equal(loaded(name), false, name);
   });
 
   it("loads path discovery on the first actual query without loading opening or creation effects", () => {
-    expect(loaded("path-context")).toBe(false);
+    assert.equal(loaded("path-context"), false);
     const choices = main.availableChoices({ path: __filename, pathKind: "file" });
-    expect(choices.some(({ id }) => id === "text-editor")).toBe(true);
-    expect(loaded("path-context")).toBe(true);
-    expect(loaded("opening")).toBe(true);
-    expect(loaded("path-opening")).toBe(false);
-    expect(loaded("creation")).toBe(false);
+    assert.equal(
+      choices.some(({ id }) => id === "text-editor"),
+      true,
+    );
+    assert.equal(loaded("path-context"), true);
+    assert.equal(loaded("opening"), true);
+    assert.equal(loaded("path-opening"), false);
+    assert.equal(loaded("creation"), false);
   });
 });

@@ -46,8 +46,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      LUMINE_JASMINE_REPORTER: list
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,12 +95,12 @@ jobs:
       - name: Install spec dependency packages
         working-directory: lumine
         run: node script/install-spec-packages.js --package ../launcher --home "$RUNNER_TEMP/launcher-home" --github-env "$GITHUB_ENV"
-      - name: Run the Jasmine spec suite
+      - name: Run node:test in the editor
         working-directory: lumine
         timeout-minutes: 20
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            xvfb-run --auto-servernum npm start -- --test ../launcher/spec
+            xvfb-run --auto-servernum node script/test-renderer.js ../launcher/test/integration
           else
-            npm start -- --test ../launcher/spec
+            node script/test-renderer.js ../launcher/test/integration
           fi
