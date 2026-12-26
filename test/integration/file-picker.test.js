@@ -247,9 +247,7 @@ describe("Launcher file picker", () => {
     const choose = t.mock.method(
       window,
       "showOpenDialog",
-      ((value) => () => {
-        return Promise.reject(value);
-      })(new Error("Picker failed")),
+      globalThis.mockResult.reject(new Error("Picker failed")),
     );
     const errors = t.mock.method(lumine.notifications, "addError");
 

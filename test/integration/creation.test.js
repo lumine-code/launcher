@@ -668,9 +668,7 @@ describe("Launcher New", () => {
     t.mock.method(
       lumine.workspace,
       "open",
-      ((value) => () => {
-        return Promise.reject(value);
-      })(new Error("Cannot attach content")),
+      globalThis.mockResult.reject(new Error("Cannot attach content")),
     );
 
     await assert.rejects(
