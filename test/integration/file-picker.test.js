@@ -4,7 +4,7 @@ const path = require("node:path");
 
 describe("Launcher file picker", () => {
   const file = __filename;
-  const otherFile = path.join(__dirname, "launcher.test.js");
+  const otherFile = require.resolve("../../lib/opening");
   let main, projectPaths;
 
   beforeEach(async () => {
@@ -60,12 +60,9 @@ describe("Launcher file picker", () => {
     const opening = show.mock.calls.at(-1).result;
     await conditionPromise(() => Boolean(complete));
 
-    assert.ok(main.pickers.size === 0);
+    assert.equal(main.pickers.size, 0);
     activePane.activate();
-    assert.deepEqual(
-      choose.mock.calls.map((call) => call.arguments),
-      [[{ title: "Open", properties: ["openFile"] }]],
-    );
+    assert.deepEqual(globalThis.callArgs(choose), [[{ title: "Open", properties: ["openFile"] }]]);
     complete({ canceled: false, filePaths: [otherFile] });
     const host = await opening;
     const list = host.getModel();
@@ -124,10 +121,9 @@ describe("Launcher file picker", () => {
       lumine.commands.dispatch(tabBar, backgroundCommands[0]);
       await show.mock.calls.at(-1).result;
 
-      assert.deepEqual(
-        choose.mock.calls.map((call) => call.arguments),
-        [[{ title: "Open", properties: ["openFile"] }]],
-      );
+      assert.deepEqual(globalThis.callArgs(choose), [
+        [{ title: "Open", properties: ["openFile"] }],
+      ]);
       assert.partialDeepStrictEqual(main.pickers.get(window).context, {
         pane,
         window,
@@ -152,14 +148,14 @@ describe("Launcher file picker", () => {
     assert.equal(choose.mock.callCount(), 1);
     assert.equal(host, undefined);
     assert.equal(addList.mock.callCount(), 0);
-    assert.ok(main.pickers.size === 0);
-    assert.ok(main.requests.size === 0);
+    assert.equal(main.pickers.size, 0);
+    assert.equal(main.requests.size, 0);
     assert.deepEqual(pane.getItems(), []);
   });
 
   it("starts the native picker at the first project root instead of the active file's directory", async (t) => {
     const workspace = lumine.workspace;
-    const firstRoot = path.dirname(require("node:path").resolve(__dirname, "../../spec"));
+    const firstRoot = path.resolve(__dirname, "../..");
     const secondRoot = path.join(firstRoot, "lib");
     lumine.project.setPaths([firstRoot, secondRoot]);
     const activeEditor = await workspace.open(path.join(secondRoot, "main.js"), {
@@ -183,18 +179,15 @@ describe("Launcher file picker", () => {
       target: emptyPane.getElement().querySelector(".item-views"),
     });
 
-    assert.deepEqual(
-      choose.mock.calls.map((call) => call.arguments),
+    assert.deepEqual(globalThis.callArgs(choose), [
       [
-        [
-          {
-            title: "Open",
-            properties: ["openFile"],
-            defaultPath: firstRoot,
-          },
-        ],
+        {
+          title: "Open",
+          properties: ["openFile"],
+          defaultPath: firstRoot,
+        },
       ],
-    );
+    ]);
     assert.equal(main.pickers.get(host.window).host, host);
     assert.equal(main.pickers.get(host.window).context.pane, emptyPane);
     expectDefaultSelected(host.getModel());
@@ -227,7 +220,7 @@ describe("Launcher file picker", () => {
     const opening = main.open({ target: pane.getElement() });
     await conditionPromise(() => Boolean(complete));
 
-    assert.ok(main.pickers.size === 0);
+    assert.equal(main.pickers.size, 0);
     assert.equal(await main.open({ target: pane.getElement() }), undefined);
     const current = await main.provideLauncher().open({ path: file, pane });
     const record = main.pickers.get(window);
@@ -262,20 +255,17 @@ describe("Launcher file picker", () => {
 
     assert.equal(await main.open({ target: pane.getElement() }), undefined);
 
-    assert.ok(main.pickers.size === 0);
-    assert.ok(main.requests.size === 0);
-    assert.deepEqual(
-      errors.mock.calls.map((call) => call.arguments),
+    assert.equal(main.pickers.size, 0);
+    assert.equal(main.requests.size, 0);
+    assert.deepEqual(globalThis.callArgs(errors), [
       [
-        [
-          "Unable to show Launcher.",
-          {
-            detail: "Picker failed",
-            dismissable: true,
-          },
-        ],
+        "Unable to show Launcher.",
+        {
+          detail: "Picker failed",
+          dismissable: true,
+        },
       ],
-    );
+    ]);
     const response = { canceled: false, filePaths: [otherFile] };
     choose.mock.mockImplementation(async () => response);
     const host = await main.open({ target: pane.getElement() });
@@ -299,10 +289,9 @@ describe("Launcher file picker", () => {
     const host = await main.open({ target: pane.getElement() });
 
     assert.equal(host.window, extra);
-    assert.deepEqual(
-      extraDialog.mock.calls.map((call) => call.arguments),
-      [[{ title: "Open", properties: ["openFile"] }]],
-    );
+    assert.deepEqual(globalThis.callArgs(extraDialog), [
+      [{ title: "Open", properties: ["openFile"] }],
+    ]);
     assert.equal(mainDialog.mock.callCount(), 0);
     assert.equal(main.pickers.get(extra).host, host);
     assert.partialDeepStrictEqual(main.pickers.get(extra).context, {

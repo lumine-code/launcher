@@ -143,7 +143,7 @@ describe("Launcher New", () => {
 
   it("opens the clicked inactive tab resource through one contextual dispatch", async (t) => {
     const selected = await lumine.workspace.open(__filename, { opener: "text-editor" });
-    const active = await lumine.workspace.open(path.join(__dirname, "launcher.test.js"), {
+    const active = await lumine.workspace.open(require.resolve("../../lib/opening"), {
       opener: "text-editor",
     });
     const pane = lumine.workspace.paneForItem(selected);
@@ -297,7 +297,7 @@ describe("Launcher New", () => {
       (error) => error instanceof Error && /cancelled/.test(error.message),
     );
     assert.equal(provider.create.mock.callCount(), 0);
-    assert.ok(main.pickers.size === 0);
+    assert.equal(main.pickers.size, 0);
   });
 
   it("provides the public launcher service through the real hub with captured pane options", async () => {
@@ -486,7 +486,7 @@ describe("Launcher New", () => {
     );
     assert.equal(open.mock.callCount(), 0);
     assert.equal(item.destroy.mock.callCount(), 1);
-    assert.ok(main.operations.size === 0);
+    assert.equal(main.operations.size, 0);
   });
 
   for (const retirement of ["window closure", "pane closure"]) {
@@ -510,7 +510,7 @@ describe("Launcher New", () => {
       assert.equal(open.mock.callCount(), 0);
       assert.equal(item.destroy.mock.callCount(), 1);
       assert.equal(lumine.workspace.paneForItem(item), undefined);
-      assert.ok(main.operations.size === 0);
+      assert.equal(main.operations.size, 0);
     });
   }
 
@@ -531,7 +531,7 @@ describe("Launcher New", () => {
       assert.equal(open.mock.callCount(), 0);
       assert.equal(lumine.workspace.paneForItem(item), undefined);
       assert.equal(item.destroy.mock.callCount(), 1);
-      assert.ok(main.operations.size === 0);
+      assert.equal(main.operations.size, 0);
     } finally {
       release(item);
       await lumine.workspace.attachWindow(extra);
@@ -710,7 +710,7 @@ describe("Launcher New", () => {
     await main.create(event());
 
     assert.equal(host.isDestroyed(), true);
-    assert.ok(main.pickers.size === 0);
+    assert.equal(main.pickers.size, 0);
   });
 
   it("dispatches the global command and the picker action exactly once", async (t) => {

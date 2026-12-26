@@ -145,7 +145,7 @@ describe("Launcher command context", () => {
     assert.equal(await workspace.closeEditorWindow(extra), true);
 
     assert.equal(host.isDestroyed(), true);
-    assert.ok(main.pickers.size === 0);
-    assert.ok(main.requests.size === 0);
+    assert.equal(main.pickers.size, 0);
+    assert.equal(main.requests.size, 0);
   });
 });

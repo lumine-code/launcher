@@ -41,7 +41,7 @@ module.exports = [
     },
   },
   {
-    files: ["test/integration/**"],
+    files: ["test/integration/**", "test/helpers/**"],
     languageOptions: {
       globals: {
         conditionPromise: "readonly",
